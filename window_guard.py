@@ -150,6 +150,7 @@ class LockHotkey:
 APPDATA = Path(os.environ.get("APPDATA", str(Path.home()))) / "WindowGuard"
 CONFIG_FILE = APPDATA / "config.json"
 GUARDIAN_STOP_EVENT = "Local\\ChosemHaTochnayotGuardianStop"
+GUARDIAN_DORMANT_EVENT = "Local\\ChosemHaTochnayotGuardianDormant"
 
 
 def signal_guardian_stop() -> None:
@@ -168,6 +169,18 @@ def signal_guardian_stop() -> None:
     except (AttributeError, OSError):
         pass
 
+def signal_guardian_dormant() -> None:
+    """Tell Guardian the visible UI closed while protection remains active."""
+    try:
+        open_event = kernel32.OpenEventW
+        open_event.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+        open_event.restype = wintypes.HANDLE
+        handle = open_event(0x0002, False, GUARDIAN_DORMANT_EVENT)
+        if handle:
+            kernel32.SetEvent(handle)
+            kernel32.CloseHandle(handle)
+    except (AttributeError, OSError):
+        pass
 def norm(path: str | Path) -> str:
     return os.path.normcase(os.path.abspath(os.fspath(path)))
 
@@ -519,6 +532,7 @@ class WindowGuard:
         self.hidden: dict[str, set[int]] = read_status()
         self.last_status_windows: dict[str, set[int]] = {}
         self.external_enforcement = bool(getattr(sys, "frozen", False) and "--supervised" in sys.argv)
+        self.background_prompt_only = "--protected-prompt" in sys.argv
         self.queue: list[str] = []
         self.current: str | None = None
         self.lock_win = self.pin_entry = self.unlock_btn = None
@@ -534,11 +548,22 @@ class WindowGuard:
         self.events = queue.Queue()
         self.hotkey = LockHotkey(self.events)
 
+        if self.background_prompt_only:
+            self.root.withdraw()
+            self.root.after(150, self.monitor)
+            return
+
         if not self.authenticate_startup():
             self._closing = True
             signal_guardian_stop()
             self.root.destroy()
             return
+
+        # The manager PIN also authorizes protected apps that were already running.
+        running_ids = {str(app["id"]) for app in self.apps() if target_pids(app)}
+        if running_ids:
+            self.unlocked.update(running_ids)
+            write_unlocked(self.unlocked)
 
         self.build_ui()
         self.refresh()
@@ -995,7 +1020,7 @@ class WindowGuard:
 
     def make_lock_window(self,a):
         if self.lock_win and self.lock_win.winfo_exists(): self.lock_win.lift(); return
-        w=new_window(self.root); self.lock_win=w; w.title(f"{APP_NAME} - {a['name']}"); w.geometry("480x290"); w.resizable(False,False); w.attributes("-topmost",True); w.protocol("WM_DELETE_WINDOW",self.dismiss_lock_prompt)
+        w=new_window(self.root); self.lock_win=w; w.title(f"{APP_NAME} - {a['name']}"); w.geometry("480x290"); w.resizable(False,False); w.transient(self.root); w.attributes("-topmost",True); w.protocol("WM_DELETE_WINDOW",self.dismiss_lock_prompt)
         f=ttk.Frame(w,padding=24); f.pack(fill="both",expand=True); ttk.Label(f,text=APP_NAME,font=("Segoe UI",18,"bold")).pack(); ttk.Label(f,text=f"התוכנה {a['name']} נעולה.",font=("Segoe UI",11)).pack(pady=(8,12)); ttk.Label(f,textvariable=self.lock_text,wraplength=420,justify="center").pack()
         self.pin_entry=ttk.Entry(f,show="*",justify="center",font=("Segoe UI",14)); self.pin_entry.pack(fill="x",pady=12); self.pin_entry.bind("<Return>",lambda e:self.try_unlock()); self.unlock_btn=ttk.Button(f,text="פתיחה",command=self.try_unlock); self.unlock_btn.pack(); self.pin_entry.focus_force()
 
@@ -1042,7 +1067,11 @@ class WindowGuard:
 
     def finish_prompt(self):
         if self.lock_win and self.lock_win.winfo_exists(): self.lock_win.attributes("-topmost",False); self.lock_win.destroy()
-        self.lock_win=self.pin_entry=self.unlock_btn=None; self.current=None; self.root.after(100,self.show_next)
+        self.lock_win=self.pin_entry=self.unlock_btn=None; self.current=None
+        if self.background_prompt_only:
+            self.root.after_idle(self.root.destroy)
+        else:
+            self.root.after(100,self.show_next)
 
     def monitor(self):
         if self._closing:
@@ -1414,13 +1443,15 @@ class WindowGuard:
         if self._closing:
             return
         self._closing = True
-        signal_guardian_stop()
         self.hotkey.stop()
-        for handles in self.hidden.values():
-            for hwnd in list(handles): show(hwnd)
         if self.tray:
             try: self.tray.stop()
             except: pass
+        if self.external_enforcement:
+            signal_guardian_dormant()
+        else:
+            for handles in self.hidden.values():
+                for hwnd in list(handles): show(hwnd)
         self.root.destroy()
 
 def set_taskbar_app_id():
@@ -1435,7 +1466,6 @@ def set_taskbar_app_id():
 
 
 def main():
-    # The same single-file executable starts a background guardian instance.
     if getattr(sys, "frozen", False) and "--guardian" in sys.argv:
         import guardian
         sys.argv = [sys.executable, "--watch", str(Path(sys.executable).resolve())]
@@ -1453,7 +1483,7 @@ def main():
             r = tk.Tk(); r.withdraw()
             messagebox.showerror(APP_NAME, f"לא ניתן להפעיל את מנגנון ההגנה.\n\n{exc}")
             r.destroy()
-            return
+        return
 
     if pystray is None:
         r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
