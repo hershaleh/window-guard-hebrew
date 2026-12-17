@@ -1,11 +1,23 @@
-# Contributing
+# תרומה לפרויקט
 
-Bug reports and improvements are welcome.
+ברוכים הבאים! דיווחי תקלות, הצעות ושיפורים מתקבלים בברכה.
 
-If something doesn't work, please use the **Bug report** issue form and include your Windows version, Window Guard version, the program you were protecting, what you did and what happened. Diagnostics can help, but **remove private window titles, file paths and other sensitive details** before posting a report.
+## דיווח על תקלה
 
-For feature requests, describe the problem you're trying to solve. A small example is useful.
+יש לפתוח דיווח באמצעות טופס **דיווח על תקלה** ולציין:
+- גרסת Windows וגרסת מגן חלונות.
+- איזו תוכנה ניסיתם להגן עליה.
+- מה ביצעתם ומה קרה בפועל.
+- מה ציפיתם שיקרה.
 
-If you send a pull request, please keep it focused and test it on Windows when possible. Let me know which parts you've tested. Update the Help or changelog if the behavior changes.
+אפשר לצרף דוח אבחון, אך חובה לבדוק ולהסיר ממנו כותרות חלונות פרטיות, שמות משתמש, נתיבי קבצים וכל מידע אישי לפני הפרסום.
 
-Please don't describe Window Guard as tamper-proof or a replacement for Windows account security. It isn't.
+## הצעות ושינויים
+
+בהצעת תכונה, תארו את הבעיה שאתם מנסים לפתור. דוגמה קצרה תעזור להבין את הצורך.
+
+בבקשת משיכה (Pull Request), שמרו על שינוי ממוקד, בדקו אותו ב-Windows ככל האפשר, וציינו אילו בדיקות ביצעתם. אם ההתנהגות השתנתה, עדכנו גם את מדריך העזרה או את יומן השינויים.
+
+## הערת אבטחה
+
+אין להציג את מגן חלונות ככלי שאי אפשר לעקוף או כתחליף לאבטחת חשבון Windows. הוא כלי פרטיות ונוחות בלבד.
