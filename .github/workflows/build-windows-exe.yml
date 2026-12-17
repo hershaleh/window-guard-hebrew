@@ -59,6 +59,7 @@ jobs:
           --add-data "assets\window_guard.ico;assets"
           --add-data "assets\window_guard_icon.png;assets"
           --add-data "assets\tray_icon_32.png;assets"
+          --hidden-import guardian
           window_guard.py
 
       - name: Assemble Hebrew distribution package
@@ -69,11 +70,6 @@ jobs:
           $package = Join-Path $stage "ChosemHaTochnayot"
           New-Item -ItemType Directory -Path $package -Force | Out-Null
           Copy-Item "dist\ChosemHaTochnayot.exe" $package
-          Copy-Item "dist\BackgroundSupport.exe" $package
-          Copy-Item "WindowGuard_Help.html" $package
-          Copy-Item "WindowGuard_Help.pdf" $package
-          Copy-Item "README.md" $package
-          Copy-Item "LICENSE" $package
           if (Test-Path "ChosemHaTochnayot.zip") {
             Remove-Item "ChosemHaTochnayot.zip" -Force
           }
