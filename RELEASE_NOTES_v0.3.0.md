@@ -1,21 +1,21 @@
-# Window Guard v0.3.0 — Early Preview
+# מגן חלונות 0.3.0 — גרסת תצוגה מוקדמת
 
-Window Guard v0.3.0 expands the project into a practical multi-application privacy utility for Windows.
+גרסה 0.3.0 הרחיבה את הפרויקט לכלי פרטיות מעשי ל-Windows, עם תמיכה בהגנה על כמה תוכנות.
 
-## Highlights
+## עיקרי השינויים
 
-- Protect multiple applications with one PIN
-- Select the real running executable from a visible-window list
-- Lock all protected apps with **Lock Now**
-- Keep watching protected applications while locked
-- Automatically hide protected windows opened after locking
-- System tray support
-- Optional Start with Windows
-- Failed-PIN cooldown
-- Diagnostics for troubleshooting
+- הגנה על כמה תוכנות באמצעות קוד סודי אחד.
+- בחירת קובץ ההפעלה האמיתי מתוך רשימת חלונות גלויים.
+- נעילת כל התוכנות המוגנות בלחיצה אחת.
+- המשך מעקב אחר תוכנות מוגנות גם כשהן נעולות.
+- הסתרה אוטומטית של חלונות מוגנים שנפתחים לאחר הנעילה.
+- תמיכה באזור ההודעות.
+- אפשרות להפעלה עם Windows.
+- השהיה זמנית לאחר ניסיונות קוד שגויים.
+- כלי אבחון לפתרון תקלות.
 
-## Security Note
+## הערת אבטחה
 
-Window Guard is a privacy and convenience lock. It is not designed to resist a Windows administrator or a user who can terminate the Window Guard process.
+מגן חלונות הוא כלי פרטיות ונוחות. הוא אינו מיועד לעמוד בפני מנהל מערכת של Windows או בפני משתמש שיכול לסיים את התהליך של מגן חלונות.
 
-For actual workstation security, use normal Windows account protection and `Windows + L`.
+להגנה אמיתית על המחשב, השתמשו בהגנות הרגילות של חשבון Windows ובקיצור **Windows + L**.
