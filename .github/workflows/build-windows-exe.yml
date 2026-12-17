@@ -38,9 +38,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-build.txt
 
-      - name: Check Python syntax and runtime-state tests
+      - name: Check Python syntax, Tcl/Tk runtime, and runtime-state tests
         run: |
           python -m py_compile window_guard.py guardian.py runtime_state.py
+          python -c "import tkinter as tk; root=tk.Tk(); root.withdraw(); root.update_idletasks(); root.destroy()"
           python -m unittest discover -s tests -v
 
       - name: Generate Hebrew PDF guide
