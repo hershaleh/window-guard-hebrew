@@ -20,7 +20,7 @@ if sys.platform != "win32":
     raise SystemExit("BackgroundSupport runs only on Windows.")
 
 import window_guard as core
-from runtime_state import read_status, read_unlocked, write_status, write_unlocked
+from runtime_state import read_status, read_unlocked, write_status, write_unlocked, write_prompt_request
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStop"
@@ -119,8 +119,10 @@ def enforcement_worker(stop: threading.Event, prompt_event=None) -> None:
                 else:
                     handles = hidden.setdefault(aid, set())
                     for hwnd in windows:
-                        if core.user32.IsWindowVisible(hwnd) and prompt_event:
-                            kernel32.SetEvent(prompt_event)
+                        if core.user32.IsWindowVisible(hwnd):
+                            write_prompt_request(aid)
+                            if prompt_event:
+                                kernel32.SetEvent(prompt_event)
                         if core.hide(hwnd):
                             handles.add(hwnd)
                     handles.intersection_update(
