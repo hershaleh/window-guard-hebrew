@@ -70,9 +70,9 @@ jobs:
       - name: Assemble Hebrew distribution package
         shell: pwsh
         run: |
-          $package = "dist\\WindowGuard-hebrew"
+          $package = "dist\WindowGuard-hebrew"
           New-Item -ItemType Directory -Path $package -Force | Out-Null
-          Copy-Item "dist\\WindowGuard.exe" $package
+          Copy-Item "dist\WindowGuard.exe" $package
           Copy-Item "WindowGuard_Help.html" $package
           Copy-Item "WindowGuard_Help.pdf" $package
           Copy-Item "README.md" $package
@@ -93,4 +93,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release create "$env:GITHUB_REF_NAME" "WindowGuard-hebrew.zip" --title "מגן חלונות $env:GITHUB_REF_NAME" --generate-notes
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag "WindowGuard-hebrew.zip" --clobber
+          } else {
+            gh release create $tag "WindowGuard-hebrew.zip" --title "מגן חלונות $tag" --generate-notes
+          }
