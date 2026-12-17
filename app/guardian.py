@@ -1,6 +1,6 @@
 """Single-instance enforcement loop with explicit shutdown signaling."""
 from __future__ import annotations
-import ctypes, os, subprocess, sys, time
+import ctypes, ctypes.wintypes, os, subprocess, sys, time
 from .store import load_config, load_runtime, save_runtime
 from .windows import running_processes, set_process_windows
 
@@ -12,6 +12,11 @@ WAIT_OBJECT_0 = 0
 def run() -> int:
     if os.name != "nt": return 2
     kernel = ctypes.windll.kernel32
+    kernel.CreateMutexW.restype = ctypes.wintypes.HANDLE
+    kernel.CreateEventW.restype = ctypes.wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+    kernel.ReleaseMutex.argtypes = [ctypes.wintypes.HANDLE]
+    kernel.WaitForSingleObject.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.DWORD]
     mutex = kernel.CreateMutexW(None, True, MUTEX_NAME)
     if not mutex: return 3
     if kernel.GetLastError() == ERROR_ALREADY_EXISTS:

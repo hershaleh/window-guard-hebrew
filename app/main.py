@@ -1,6 +1,6 @@
 """Modern Qt interface for חוסם התוכנות."""
 from __future__ import annotations
-import os, sys, uuid, subprocess, shutil, time, ctypes
+import os, sys, uuid, subprocess, shutil, time, ctypes, ctypes.wintypes
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QRegularExpression
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator)
@@ -103,9 +103,16 @@ class MainWindow(QMainWindow):
         try:
             if os.name == "nt":
                 kernel = ctypes.windll.kernel32
-                event = kernel.OpenEventW(0x0002, False, "Local\\ChosemHaTochnayotGuardianStopV2")
+                kernel.OpenEventW.restype = ctypes.wintypes.HANDLE
+                kernel.OpenEventW.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.LPCWSTR]
+                kernel.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+                event = None
+                for _ in range(10):
+                    event = kernel.OpenEventW(0x0002, False, "Local\\ChosemHaTochnayotGuardianStopV2")
+                    if event: break
+                    time.sleep(0.1)
                 if event:
-                    kernel.SetEvent(event); kernel.CloseHandle(event); time.sleep(0.6)
+                    kernel.SetEvent(event); kernel.CloseHandle(event); time.sleep(0.4)
             if APP_DIR.exists(): shutil.rmtree(APP_DIR)
             QMessageBox.information(self,"הנתונים הוסרו","מנגנון הרקע קיבל הוראת עצירה ונתוני התוכנה הוסרו. אפשר לסגור ולמחוק את קובץ ה־EXE.")
             self.close()
