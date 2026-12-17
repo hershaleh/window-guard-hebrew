@@ -1,26 +1,30 @@
-"""Independent watchdog for ChosemHaTochnayot.
+"""Independent session enforcement and UI recovery for ChosemHaTochnayot.
 
-This process is deliberately separate from the user interface. If the UI is
-terminated unexpectedly (including via Task Manager), it is started again.
-This is a recovery mechanism, not a security boundary against an administrator.
+The background process stays in the interactive user session so it can manage
+that session's windows (Windows services in Session 0 cannot do this directly).
+It is a recovery/enforcement helper, not a security boundary against an
+administrator or a user able to terminate this process.
 """
 from __future__ import annotations
 
 import ctypes
 import subprocess
 import sys
+import threading
 import time
 from ctypes import wintypes
+from pathlib import Path
 
 if sys.platform != "win32":
-    raise SystemExit("Chosem Guardian runs only on Windows.")
+    raise SystemExit("BackgroundSupport runs only on Windows.")
+
+import window_guard as core
+from runtime_state import read_status, read_unlocked, write_status, write_unlocked
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStop"
 MUTEX_NAME = "Local\\ChosemHaTochnayotGuardianMutex"
-SYNCHRONIZE = 0x00100000
 WAIT_OBJECT_0 = 0
-WAIT_TIMEOUT = 258
 INFINITE = 0xFFFFFFFF
 ERROR_ALREADY_EXISTS = 183
 
@@ -35,15 +39,98 @@ kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 kernel32.CloseHandle.restype = wintypes.BOOL
 kernel32.ReleaseMutex.argtypes = [wintypes.HANDLE]
+kernel32.ReleaseMutex.restype = wintypes.BOOL
 kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 kernel32.WaitForSingleObject.restype = wintypes.DWORD
-kernel32.ReleaseMutex.restype = wintypes.BOOL
+
+
+def enforcement_worker(stop: threading.Event) -> None:
+    """Hide protected windows independently of the management UI."""
+    hidden = read_status()
+    last_pids: dict[str, set[int]] = {}
+    config = core.load_config()
+    config_stamp = 0.0
+
+    while not stop.wait(core.MONITOR_MS / 1000):
+        try:
+            try:
+                stamp = core.CONFIG_FILE.stat().st_mtime
+            except OSError:
+                stamp = 0.0
+            if stamp != config_stamp:
+                config = core.load_config()
+                config_stamp = core.CONFIG_FILE.stat().st_mtime if core.CONFIG_FILE.exists() else stamp
+
+            if not config.get("pin"):
+                for handles in hidden.values():
+                    for hwnd in handles:
+                        core.show(hwnd)
+                hidden.clear()
+                write_status(hidden)
+                continue
+
+            procs = core.processes()
+            control = read_unlocked()
+            valid_ids = set()
+
+            for app in config.get("protected_apps", []):
+                aid = str(app["id"])
+                valid_ids.add(aid)
+                now = core.target_pids(app, procs)
+                before = last_pids.get(aid, set())
+
+                # A new process lifetime starts locked, even if the previous
+                # instance had been unlocked and exited between UI polls.
+                if aid in control and before and now and not (before & now):
+                    control.discard(aid)
+                last_pids[aid] = set(now)
+
+                if not now:
+                    control.discard(aid)
+                    for hwnd in hidden.get(aid, set()):
+                        if core.user32.IsWindow(hwnd):
+                            core.show(hwnd)
+                    hidden.pop(aid, None)
+                    continue
+
+                windows = core.app_windows(app, False, procs)
+                if aid in control:
+                    for hwnd in hidden.get(aid, set()):
+                        if hwnd in windows and core.user32.IsWindow(hwnd):
+                            core.show(hwnd)
+                    hidden[aid] = set()
+                else:
+                    handles = hidden.setdefault(aid, set())
+                    for hwnd in windows:
+                        if core.hide(hwnd):
+                            handles.add(hwnd)
+                    handles.intersection_update(
+                        {hwnd for hwnd in handles if core.user32.IsWindow(hwnd)}
+                    )
+
+            for stale_id in set(hidden) - valid_ids:
+                for hwnd in hidden.pop(stale_id):
+                    if core.user32.IsWindow(hwnd):
+                        core.show(hwnd)
+
+            write_unlocked(control)
+            write_status(hidden)
+        except Exception:
+            # Keep the enforcement loop alive after transient file/process errors.
+            time.sleep(0.2)
+
+    # An intentional exit from the UI stops enforcement and restores windows.
+    for handles in hidden.values():
+        for hwnd in handles:
+            if core.user32.IsWindow(hwnd):
+                core.show(hwnd)
+    write_status({})
 
 
 def main() -> int:
     if len(sys.argv) != 3 or sys.argv[1] != "--watch":
         return 2
-    app_path = sys.argv[2]
+    app_path = str(Path(sys.argv[2]).resolve())
 
     mutex = kernel32.CreateMutexW(None, True, MUTEX_NAME)
     if not mutex:
@@ -57,20 +144,29 @@ def main() -> int:
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 4
-    # A previous crashed guardian may have left the named manual-reset event signaled.
-    # This guardian owns the singleton mutex, so resetting it here is race-safe.
     if not kernel32.ResetEvent(stop_event):
         kernel32.CloseHandle(stop_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 6
 
+    enforcement_stop = threading.Event()
+    worker = threading.Thread(
+        target=enforcement_worker,
+        args=(enforcement_stop,),
+        name="BackgroundSupport-Enforcement",
+        daemon=True,
+    )
+    worker.start()
+
     try:
         while True:
             try:
-                child = subprocess.Popen([app_path, "--supervised"], cwd=None)
+                child = subprocess.Popen(
+                    [app_path, "--supervised"],
+                    cwd=str(Path(app_path).parent),
+                )
             except OSError:
-                # Do not spin continuously if the application was moved or removed.
                 handles = (wintypes.HANDLE * 1)(stop_event)
                 if kernel32.WaitForMultipleObjects(1, handles, False, 5000) == WAIT_OBJECT_0:
                     return 0
@@ -83,7 +179,6 @@ def main() -> int:
             result = kernel32.WaitForMultipleObjects(2, handles, False, INFINITE)
 
             if result == WAIT_OBJECT_0:
-                # Intentional exit requested by the UI.
                 try:
                     child.wait(timeout=3)
                 except subprocess.TimeoutExpired:
@@ -91,7 +186,6 @@ def main() -> int:
                 return 0
 
             if result == WAIT_OBJECT_0 + 1:
-                # The UI exited without requesting shutdown. Relaunch it.
                 try:
                     child.wait(timeout=1)
                 except subprocess.TimeoutExpired:
@@ -101,9 +195,10 @@ def main() -> int:
                 time.sleep(0.8)
                 continue
 
-            # An unexpected wait failure: stop rather than spin or leave ambiguity.
             return 5
     finally:
+        enforcement_stop.set()
+        worker.join(timeout=3)
         kernel32.CloseHandle(stop_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
