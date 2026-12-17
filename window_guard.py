@@ -562,13 +562,14 @@ class WindowGuard:
 
     def authenticate_startup(self):
         """Require authentication before exposing any management controls."""
-        self.root.withdraw()
+        self.root.deiconify()
         existing_pin = self.cfg.get("pin")
         win = new_window(self.root)
         win.title("כניסה למגן חלונות")
         win.geometry("440x300" if existing_pin else "460x370")
         win.resizable(False, False)
         win.transient(self.root)
+        win.attributes("-topmost", True)
         win.protocol("WM_DELETE_WINDOW", win.destroy)
 
         frame = ttk.Frame(win, padding=24)
