@@ -115,11 +115,15 @@ def prompt(app_id: str) -> int:
         return 1
     dialog=PinDialog(f"פתיחת {app['name']}")
     dialog.setWindowFlag(Qt.WindowStaysOnTopHint,True)
-    if dialog.exec()!=QDialog.Accepted:return 1
-    if not verify_pin(dialog.value(),config["pin"]):return 1
-    state=load_runtime(); state.setdefault("unlocked",[])
-    if app_id not in state["unlocked"]:state["unlocked"].append(app_id)
-    save_runtime(state); return 0
+    for attempt in range(3):
+        if dialog.exec()!=QDialog.Accepted:return 1
+        if verify_pin(dialog.value(),config["pin"]):
+            state=load_runtime(); state.setdefault("unlocked",[])
+            if app_id not in state["unlocked"]:state["unlocked"].append(app_id)
+            save_runtime(state); return 0
+        QMessageBox.warning(None,"קוד שגוי",f"הקוד אינו נכון. נותרו {2-attempt} ניסיונות.")
+        dialog.edit.clear()
+    return 1
 
 def main():
     if "--guardian" in sys.argv:
@@ -129,9 +133,24 @@ def main():
         try:return prompt(sys.argv[sys.argv.index("--prompt")+1])
         except (IndexError,RuntimeError):return 1
     config=load_config()
-    window=MainWindow(); window.show()
     if not config.get("pin"):
-        QTimer.singleShot(300,window.change_pin)
+        first=PinDialog("יצירת קוד מנהל")
+        first.setWindowFlag(Qt.WindowStaysOnTopHint,True)
+        if first.exec()!=QDialog.Accepted:return 1
+        try: config["pin"]=hash_pin(first.value())
+        except ValueError:
+            QMessageBox.warning(None,"קוד לא תקין","יש לבחור 4 עד 12 ספרות."); return 1
+        save_config(config)
+    else:
+        authenticated=False
+        for attempt in range(3):
+            login=PinDialog("אימות מנהל")
+            login.setWindowFlag(Qt.WindowStaysOnTopHint,True)
+            if login.exec()!=QDialog.Accepted:return 1
+            if verify_pin(login.value(),config["pin"]): authenticated=True; break
+            QMessageBox.warning(None,"קוד שגוי",f"קוד שגוי. נותרו {2-attempt} ניסיונות.")
+        if not authenticated:return 1
+    window=MainWindow(); window.show()
     return app.exec()
 
 if __name__=="__main__":raise SystemExit(main())
