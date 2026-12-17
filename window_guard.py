@@ -599,7 +599,7 @@ class WindowGuard:
 
         help_menu = tk.Menu(menubar, tearoff=0)
         help_menu.add_command(label="מדריך עזרה (HTML)", command=self.open_help_html)
-        help_menu.add_command(label="מדריך למשתמש (PDF)", command=self.open_help_pdf)
+        help_menu.add_command(label="מדריך המקור (PDF באנגלית)", command=self.open_help_pdf)
         help_menu.add_separator()
         help_menu.add_command(label="אודות מגן חלונות", command=self.about)
         menubar.add_cascade(label="עזרה", menu=help_menu)
@@ -608,9 +608,9 @@ class WindowGuard:
         ttk.Label(main,text=APP_NAME,font=("Segoe UI",20,"bold"),anchor="e").grid(row=0,column=0,sticky="e")
         ttk.Label(main,text="התוכנות נשארות ברשימת ההגנה. פתיחה בקוד תקפה עד לסגירה מלאה של התוכנה.",wraplength=840,justify="right").grid(row=1,column=0,sticky="e",pady=(2,14))
         bar=ttk.Frame(main); bar.grid(row=2,column=0,sticky="ew",pady=(0,8))
-        ttk.Button(bar,text="הוספת תוכנה פעילה",command=self.add_running).pack(side="left")
-        ttk.Button(bar,text="בחירת קובץ EXE...",command=self.browse).pack(side="left",padx=(8,0))
-        ttk.Button(bar,text="הסרת התוכנה שנבחרה",command=self.remove).pack(side="left",padx=(8,0))
+        ttk.Button(bar,text="הוספת תוכנה פעילה",command=self.add_running).pack(side="right")
+        ttk.Button(bar,text="בחירת קובץ EXE...",command=self.browse).pack(side="right",padx=(8,0))
+        ttk.Button(bar,text="הסרת התוכנה שנבחרה",command=self.remove).pack(side="right",padx=(8,0))
         ttk.Button(bar,text="הגדרות",command=self.open_settings).pack(side="right")
         ttk.Button(bar,text="אבחון",command=self.diagnostics).pack(side="right",padx=(0,8))
         box=ttk.LabelFrame(main,text="תוכנות מוגנות",padding=8); box.grid(row=3,column=0,sticky="nsew"); box.columnconfigure(0,weight=1); box.rowconfigure(0,weight=1)
@@ -619,7 +619,7 @@ class WindowGuard:
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="center" if col in ("state","running") else "w")
         sc=ttk.Scrollbar(box,orient="vertical",command=self.tree.yview); sc.grid(row=0,column=1,sticky="ns"); self.tree.configure(yscrollcommand=sc.set)
         acts=ttk.Frame(main); acts.grid(row=4,column=0,sticky="ew",pady=(14,8))
-        ttk.Button(acts,text="הגדרת קוד סודי / שינוי קוד",command=self.set_pin).pack(side="left")
+        ttk.Button(acts,text="הגדרת קוד סודי / שינוי קוד",command=self.set_pin).pack(side="right")
         ttk.Button(acts,text="נעילת התוכנה שנבחרה",command=self.lock_selected).pack(side="right")
         ttk.Button(acts,text="נעילת הכול כעת",command=self.lock_all).pack(side="right",padx=(0,8))
         ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="w",pady=(2,8))
@@ -852,7 +852,7 @@ class WindowGuard:
 
         frame = ttk.Frame(win, padding=22)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="הגדרות", font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        ttk.Label(frame, text="הגדרות", font=("Segoe UI", 17, "bold")).pack(anchor="e")
         ttk.Label(frame, text="ההעדפות האלה יישמרו גם להפעלות הבאות.", anchor="e", justify="right").pack(anchor="e", pady=(2, 16))
 
         opts = self.settings()
@@ -1000,15 +1000,15 @@ class WindowGuard:
         ).pack(pady=(14, 12))
         row = ttk.Frame(frame)
         row.pack(pady=6)
-        ttk.Button(row, text="GitHub", command=self.open_github_repository).pack(side="left", padx=4)
-        ttk.Button(row, text="פתיחת מדריך העזרה", command=self.open_help_html).pack(side="left", padx=4)
-        ttk.Button(row, text="סגירה", command=win.destroy).pack(side="left", padx=4)
+        ttk.Button(row, text="GitHub", command=self.open_github_repository).pack(side="right", padx=4)
+        ttk.Button(row, text="פתיחת מדריך העזרה", command=self.open_help_html).pack(side="right", padx=4)
+        ttk.Button(row, text="סגירה", command=win.destroy).pack(side="right", padx=4)
 
     def make_diagnostics_report(self):
         procs = processes()
         lines = [
             f"דוח אבחון של {APP_NAME} {APP_VERSION}", "",
-            f"מזהי תוכנות פתוחות: {sorted(self.unlocked)}", "",
+            f"מזהי תוכנות שפתיחתן אושרה: {sorted(self.unlocked)}", "",
         ]
         all_pids = set()
         for i, app in enumerate(self.apps(), 1):
@@ -1017,9 +1017,9 @@ class WindowGuard:
             state = "פתוחה" if str(app["id"]) in self.unlocked else "נעולה"
             lines += [
                 f"[{i}] {app['name']}", f"מצב: {state}", f"נתיב: {app['path']}",
-                f"מזהי תהליכים תואמים: {sorted(pids) or '(אין)'}", "",
+                f"מזהי תהליכים תואמים (PID): {sorted(pids) or '(אין)'}", "",
             ]
-        lines += ["חלונות גלויים", "-" * 70]
+        lines += ["חלונות גלויים:", "-" * 70]
 
         @WNDENUMPROC
         def callback(hwnd, _):
@@ -1030,7 +1030,7 @@ class WindowGuard:
                     exe_name = procs.get(pid, {}).get("name", "?")
                     tag = " <== מוגנת" if pid in all_pids else ""
                     lines.append(
-                        f"PID={pid} | EXE={exe_name} | HWND={int(hwnd)} | TITLE={title}{tag}"
+                        f"מזהה תהליך (PID)={pid} | קובץ (EXE)={exe_name} | מזהה חלון (HWND)={int(hwnd)} | כותרת={title}{tag}"
                     )
             return True
 
@@ -1045,7 +1045,7 @@ class WindowGuard:
             title="ייצוא דוח אבחון של מגן חלונות",
             defaultextension=".txt",
             initialfile=f"WindowGuard_Diagnostics_v{APP_VERSION}.txt",
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+            filetypes=[("קובצי טקסט", "*.txt"), ("כל הקבצים", "*.*")],
         )
         if not destination:
             return
@@ -1075,8 +1075,8 @@ class WindowGuard:
             win.clipboard_append(report)
             self.status.set("דוח האבחון הועתק.")
 
-        ttk.Button(buttons, text="העתקת הדוח", command=copy_report).pack(side="left", padx=4)
-        ttk.Button(buttons, text="שמירה לקובץ TXT...", command=lambda: self.export_diagnostics(report)).pack(side="left", padx=4)
+        ttk.Button(buttons, text="העתקת הדוח", command=copy_report).pack(side="right", padx=4)
+        ttk.Button(buttons, text="שמירה לקובץ TXT...", command=lambda: self.export_diagnostics(report)).pack(side="right", padx=4)
         ttk.Button(buttons, text="סגירה", command=win.destroy).pack(side="left", padx=4)
 
     def start_tray(self):
