@@ -1,7 +1,7 @@
 """Window Guard: נעילת חלונות של יישומים נבחרים באמצעות קוד סודי."""
 from __future__ import annotations
 
-import base64, ctypes, hashlib, hmac, json, os, queue, secrets, sys, threading, time, uuid, winreg, webbrowser
+import base64, ctypes, hashlib, hmac, json, os, queue, secrets, sys, threading, time, uuid, winreg, webbrowser, unicodedata
 from ctypes import wintypes
 from pathlib import Path
 import tkinter as tk
@@ -333,9 +333,14 @@ def load_config():
     save_config(cfg)
     return cfg
 
+def normalize_pin(pin: str) -> str:
+    """Normalize visually equivalent Unicode input and ignore accidental edge spaces."""
+    return unicodedata.normalize("NFC", str(pin)).strip()
+
 def make_pin(pin: str) -> dict:
+    pin = normalize_pin(pin)
     salt = secrets.token_bytes(16)
-    digest = hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, PBKDF2_ITERATIONS)
+    digest = hashlib.pbkdf2_hmac("sha256", pin.encode("utf-8"), salt, PBKDF2_ITERATIONS)
     return {"algorithm": "pbkdf2_hmac_sha256", "iterations": PBKDF2_ITERATIONS, "salt": base64.b64encode(salt).decode(), "hash": base64.b64encode(digest).decode()}
 
 def check_pin(pin: str, rec: dict | None) -> bool:
@@ -343,7 +348,7 @@ def check_pin(pin: str, rec: dict | None) -> bool:
     try:
         salt = base64.b64decode(rec["salt"], validate=True)
         expected = base64.b64decode(rec["hash"], validate=True)
-        actual = hashlib.pbkdf2_hmac("sha256", pin.encode(), salt, int(rec["iterations"]))
+        actual = hashlib.pbkdf2_hmac("sha256", normalize_pin(pin).encode("utf-8"), salt, int(rec["iterations"]))
         return hmac.compare_digest(actual, expected)
     except (KeyError, TypeError, ValueError):
         return False
@@ -716,18 +721,83 @@ class WindowGuard:
         self.refresh()
 
     def set_pin(self):
-        old=self.cfg.get("pin")
+        old = self.cfg.get("pin")
         if old:
-            cur=simpledialog.askstring(APP_NAME,"יש להזין את הקוד הסודי הנוכחי:",show="*",parent=self.root)
-            if cur is None: return
-            if not check_pin(cur,old): return messagebox.showerror(APP_NAME,"הקוד הסודי הנוכחי שגוי.",parent=self.root)
-        pin=simpledialog.askstring(APP_NAME,"יש להזין קוד סודי חדש (4 עד 12 ספרות):",show="*",parent=self.root)
-        if pin is None: return
-        if not pin.isdigit() or not 4<=len(pin)<=12: return messagebox.showerror(APP_NAME,"הקוד הסודי חייב להכיל 4 עד 12 ספרות.",parent=self.root)
-        again=simpledialog.askstring(APP_NAME,"יש להזין שוב את הקוד הסודי החדש:",show="*",parent=self.root)
-        if again is None: return
-        if pin!=again: return messagebox.showerror(APP_NAME,"הקודים הסודיים אינם תואמים.",parent=self.root)
-        self.cfg["pin"]=make_pin(pin); save_config(self.cfg); self.status.set("הקוד הסודי נשמר."); messagebox.showinfo(APP_NAME,"הקוד הסודי נשמר בהצלחה.",parent=self.root)
+            cur = simpledialog.askstring(
+                APP_NAME, "יש להזין את הקוד הסודי הנוכחי:", show="*", parent=self.root
+            )
+            if cur is None:
+                return
+            if not check_pin(cur, old):
+                messagebox.showerror(APP_NAME, "הקוד הסודי הנוכחי שגוי.", parent=self.root)
+                return
+
+        win = new_window(self.root)
+        win.title("הגדרת קוד סודי חדש")
+        win.geometry("470x330")
+        win.resizable(False, False)
+        win.transient(self.root)
+        frame = ttk.Frame(win, padding=22)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text="הגדרת קוד סודי חדש", font=("Segoe UI", 15, "bold")).pack(pady=(0, 8))
+        ttk.Label(
+            frame,
+            text="אפשר להשתמש במספרים, באותיות ובסימנים. אורך הקוד: 4 עד 64 תווים.",
+            wraplength=420, justify="right",
+        ).pack(pady=(0, 12))
+
+        first = ttk.Frame(frame)
+        first.pack(fill="x", pady=5)
+        ttk.Label(first, text="קוד חדש:", width=14, anchor="e").pack(side="right")
+        pin_entry = ttk.Entry(first, show="*", justify="left", exportselection=False)
+        pin_entry.pack(side="right", fill="x", expand=True)
+
+        second = ttk.Frame(frame)
+        second.pack(fill="x", pady=5)
+        ttk.Label(second, text="אימות הקוד:", width=14, anchor="e").pack(side="right")
+        confirm_entry = ttk.Entry(second, show="*", justify="left", exportselection=False)
+        confirm_entry.pack(side="right", fill="x", expand=True)
+
+        visible = tk.BooleanVar(value=False)
+        def toggle_visibility():
+            mask = "" if visible.get() else "*"
+            pin_entry.configure(show=mask)
+            confirm_entry.configure(show=mask)
+        ttk.Checkbutton(frame, text="הצגת הקוד", variable=visible, command=toggle_visibility).pack(anchor="e", pady=(5, 10))
+
+        result = {"pin": None}
+        def save_new_pin(event=None):
+            pin = normalize_pin(pin_entry.get())
+            again = normalize_pin(confirm_entry.get())
+            if not 4 <= len(pin) <= 64 or any(ord(ch) < 32 for ch in pin):
+                messagebox.showerror(APP_NAME, "הקוד חייב להכיל 4 עד 64 תווים, ללא תווי בקרה.", parent=win)
+                pin_entry.focus_set()
+                return
+            if pin != again:
+                messagebox.showerror(APP_NAME, "הקודים אינם תואמים. בדוק את שני השדות ונסה שוב.", parent=win)
+                confirm_entry.focus_set()
+                confirm_entry.selection_range(0, "end")
+                return
+            result["pin"] = pin
+            win.destroy()
+
+        buttons = ttk.Frame(frame)
+        buttons.pack(fill="x", pady=(8, 0))
+        ttk.Button(buttons, text="שמירה", command=save_new_pin).pack(side="right", padx=4)
+        ttk.Button(buttons, text="ביטול", command=win.destroy).pack(side="right", padx=4)
+        pin_entry.bind("<Return>", lambda event: confirm_entry.focus_set())
+        confirm_entry.bind("<Return>", save_new_pin)
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+        win.grab_set()
+        pin_entry.focus_force()
+        self.root.wait_window(win)
+
+        if result["pin"] is None:
+            return
+        self.cfg["pin"] = make_pin(result["pin"])
+        save_config(self.cfg)
+        self.status.set("הקוד הסודי נשמר.")
+        messagebox.showinfo(APP_NAME, "הקוד הסודי נשמר בהצלחה.", parent=self.root)
 
     def lock_one(self,a,prompt=True):
         if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"יש להגדיר קוד סודי תחילה.",parent=self.root)
