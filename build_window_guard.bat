@@ -30,4 +30,14 @@ python -m PyInstaller ^
   --hidden-import guardian ^
   window_guard.py
 if errorlevel 1 goto :failed
+echo.
+echo Build completed: dist\ChosemHaTochnayot.exe (single-file distribution)
+echo.
+pause
+exit /b 0
 
+:failed
+echo.
+echo Build failed. Review the errors above.
+pause
+exit /b 1
