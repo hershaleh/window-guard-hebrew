@@ -24,9 +24,9 @@ python -m PyInstaller ^
   --windowed ^
   --name ChosemHaTochnayot ^
   --icon "assets\window_guard.ico" ^
-  --add-data "assets\window_guard.ico:assets" ^
-  --add-data "assets\window_guard_icon.png:assets" ^
-  --add-data "assets\tray_icon_32.png:assets" ^
+  --add-data "assets\window_guard.ico;assets" ^
+  --add-data "assets\window_guard_icon.png;assets" ^
+  --add-data "assets\tray_icon_32.png;assets" ^
   --hidden-import guardian ^
   window_guard.py
 if errorlevel 1 goto :failed
