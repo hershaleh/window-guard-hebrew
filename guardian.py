@@ -71,6 +71,8 @@ def enforcement_worker(stop: threading.Event) -> None:
                 config_stamp = stamp
 
             if not config.get("pin"):
+                if read_unlocked():
+                    write_unlocked(set())
                 for handles in hidden.values():
                     for hwnd in handles:
                         core.show(hwnd)
