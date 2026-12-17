@@ -5,10 +5,19 @@ import psutil
 
 if os.name == "nt":
     user32 = ctypes.windll.user32
+    _ENUM_PROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
     EnumWindows = user32.EnumWindows
+    EnumWindows.argtypes = [_ENUM_PROC, ctypes.c_void_p]
+    EnumWindows.restype = ctypes.c_bool
     GetWindowThreadProcessId = user32.GetWindowThreadProcessId
+    GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+    GetWindowThreadProcessId.restype = ctypes.c_ulong
     IsWindowVisible = user32.IsWindowVisible
+    IsWindowVisible.argtypes = [ctypes.c_void_p]
+    IsWindowVisible.restype = ctypes.c_bool
     ShowWindow = user32.ShowWindow
+    ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    ShowWindow.restype = ctypes.c_bool
     SW_HIDE, SW_SHOW = 0, 5
 else:
     user32 = None
@@ -25,7 +34,7 @@ def running_processes() -> list[tuple[int, str]]:
 
 def set_process_windows(pid: int, visible: bool) -> None:
     if user32 is None: return
-    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    @_ENUM_PROC
     def callback(hwnd, _):
         owner = ctypes.c_ulong()
         GetWindowThreadProcessId(hwnd, ctypes.byref(owner))

@@ -103,9 +103,11 @@ class MainWindow(QMainWindow):
         try:
             if os.name == "nt":
                 kernel = ctypes.windll.kernel32
-                kernel.OpenEventW.restype = ctypes.wintypes.HANDLE
+                handle = ctypes.wintypes.HANDLE
+                kernel.OpenEventW.restype = handle
                 kernel.OpenEventW.argtypes = [ctypes.wintypes.DWORD, ctypes.wintypes.BOOL, ctypes.wintypes.LPCWSTR]
-                kernel.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+                kernel.SetEvent.argtypes = [handle]
+                kernel.CloseHandle.argtypes = [handle]
                 event = None
                 for _ in range(10):
                     event = kernel.OpenEventW(0x0002, False, "Local\\ChosemHaTochnayotGuardianStopV2")

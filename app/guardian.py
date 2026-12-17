@@ -12,9 +12,14 @@ WAIT_OBJECT_0 = 0
 def run() -> int:
     if os.name != "nt": return 2
     kernel = ctypes.windll.kernel32
-    kernel.CreateMutexW.restype = ctypes.wintypes.HANDLE
-    kernel.CreateEventW.restype = ctypes.wintypes.HANDLE
-    kernel.CloseHandle.argtypes = [ctypes.wintypes.HANDLE]
+    handle = ctypes.wintypes.HANDLE
+    kernel.CreateMutexW.argtypes = [handle, ctypes.wintypes.BOOL, ctypes.wintypes.LPCWSTR]
+    kernel.CreateMutexW.restype = handle
+    kernel.CreateEventW.argtypes = [handle, ctypes.wintypes.BOOL, ctypes.wintypes.BOOL, ctypes.wintypes.LPCWSTR]
+    kernel.CreateEventW.restype = handle
+    kernel.GetLastError.restype = ctypes.wintypes.DWORD
+    kernel.CloseHandle.argtypes = [handle]
+    kernel.SetEvent.argtypes = [handle]
     kernel.ReleaseMutex.argtypes = [ctypes.wintypes.HANDLE]
     kernel.WaitForSingleObject.argtypes = [ctypes.wintypes.HANDLE, ctypes.wintypes.DWORD]
     mutex = kernel.CreateMutexW(None, True, MUTEX_NAME)
