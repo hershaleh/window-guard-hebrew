@@ -1,27 +1,27 @@
-name: Feature request
-description: Suggest an improvement for Window Guard
-title: "[Feature]: "
+name: הצעת תכונה
+description: הצעת שיפור למגן חלונות
+title: "[הצעה]: "
 body:
   - type: textarea
     id: problem
     attributes:
-      label: What problem would this feature solve?
-      description: Tell me what you are trying to do.
+      label: איזו בעיה התכונה אמורה לפתור?
+      description: תארו מה אתם מנסים לעשות.
     validations:
       required: true
   - type: textarea
     id: solution
     attributes:
-      label: Proposed solution
+      label: מה הפתרון שאתם מציעים?
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
-      description: Optional.
+      label: אילו חלופות שקלתם?
+      description: לא חובה.
   - type: textarea
     id: notes
     attributes:
-      label: Other details
-      description: Screenshots or mockups can be added here.
+      label: פרטים נוספים
+      description: אפשר לצרף צילומי מסך או הדמיות.
