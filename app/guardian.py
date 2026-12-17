@@ -11,7 +11,7 @@ WAIT_OBJECT_0 = 0
 
 def live_unlocked_app_ids(config: dict, unlocked: set[str], processes: list[tuple[int, str]]) -> set[str]:
     """Keep an unlock only while that app already has a live process session."""
-    running_paths = {path for _, path in processes}
+    running_paths = {os.path.normcase(os.path.abspath(path)) for _, path in processes}
     return {
         item["id"] for item in config.get("apps", [])
         if item.get("id") in unlocked and item.get("path")
