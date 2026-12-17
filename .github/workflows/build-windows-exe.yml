@@ -2,9 +2,10 @@ name: Build Windows EXE
 on:
   push:
     branches: [main, rebuild/modern-ui]
+    tags: ['v*']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: windows-build-${{ github.ref }}
   cancel-in-progress: true
@@ -41,3 +42,8 @@ jobs:
           path: dist/ChosemHaTochnayot.zip
           if-no-files-found: error
           retention-days: 14
+      - name: Publish release asset
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ChosemHaTochnayot.zip
