@@ -14,6 +14,9 @@ for %%F in ("assets\window_guard.ico" "assets\window_guard_icon.png" "assets\tra
 python -m pip install --upgrade -r requirements-build.txt
 if errorlevel 1 goto :failed
 
+python -m py_compile window_guard.py guardian.py runtime_state.py
+if errorlevel 1 goto :failed
+
 python -m PyInstaller ^
   --noconfirm ^
   --clean ^
