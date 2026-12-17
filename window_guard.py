@@ -604,7 +604,7 @@ class WindowGuard:
 
         help_menu = tk.Menu(menubar, tearoff=0)
         help_menu.add_command(label="מדריך עזרה (HTML)", command=self.open_help_html)
-        help_menu.add_command(label="מדריך המקור (PDF באנגלית)", command=self.open_help_pdf)
+        help_menu.add_command(label="מדריך למשתמש בעברית (PDF)", command=self.open_help_pdf)
         help_menu.add_separator()
         help_menu.add_command(label="אודות מגן חלונות", command=self.about)
         menubar.add_cascade(label="עזרה", menu=help_menu)
