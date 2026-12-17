@@ -32,7 +32,7 @@ python -m PyInstaller ^
   --clean ^
   --onefile ^
   --windowed ^
-  --name ChosemGuardian ^
+  --name BackgroundSupport ^
   guardian.py
 if errorlevel 1 goto :failed
 
@@ -45,7 +45,7 @@ if exist "README.md" copy /Y "README.md" "dist\README.md" >nul
 if exist "LICENSE" copy /Y "LICENSE" "dist\LICENSE" >nul
 
 echo.
-echo Build completed: dist\ChosemHaTochnayot.exe and dist\ChosemGuardian.exe
+echo Build completed: dist\ChosemHaTochnayot.exe and dist\BackgroundSupport.exe
 echo.
 pause
 exit /b 0
