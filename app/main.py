@@ -3,7 +3,7 @@ from __future__ import annotations
 import os, sys, uuid, subprocess, shutil, time, ctypes, ctypes.wintypes
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QRegularExpression
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator)
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator, QCheckBox)
 from .store import load_config, save_config, load_runtime, save_runtime, APP_DIR
 from .security import hash_pin, verify_pin
 from .windows import running_processes
@@ -63,6 +63,12 @@ class MainWindow(QMainWindow):
     def build_settings(self):
         page=QWidget(); l=QVBoxLayout(page); l.setContentsMargins(24,22,24,22); l.addWidget(self.heading("הגדרות","אבטחה וניהול התוכנה"))
         card,cl=self.panel(); pin=QPushButton("הגדרת קוד מנהל / שינוי קוד"); pin.clicked.connect(self.change_pin); cl.addWidget(pin)
+        self.startup=QCheckBox("הפעל את מנגנון ההגנה בעת הכניסה ל-Windows")
+        self.startup.setChecked(bool(self.config.get("start_with_windows",False)))
+        self.startup.setEnabled(os.name=="nt" and getattr(sys,"frozen",False))
+        self.startup.toggled.connect(self.toggle_startup); cl.addWidget(self.startup)
+        if not self.startup.isEnabled():
+            note=QLabel("הפעלת Windows אוטומטית זמינה במהדורת EXE בלבד."); note.setObjectName("Muted"); cl.addWidget(note)
         uninstall=QPushButton("הסרה מלאה של חוסם התוכנות"); uninstall.clicked.connect(self.uninstall); cl.addWidget(uninstall); l.addWidget(card); l.addStretch(); self.pages.addWidget(page)
     def go(self,index):
         self.pages.setCurrentIndex(index)
@@ -97,11 +103,24 @@ class MainWindow(QMainWindow):
         else: cmd=[sys.executable,"-m","app.guardian"]
         try: subprocess.Popen(cmd,close_fds=True,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0))
         except OSError: pass
+    def toggle_startup(self, enabled):
+        try:
+            from .startup import set_startup_enabled
+            set_startup_enabled(enabled, sys.executable)
+            self.config["start_with_windows"] = bool(enabled); save_config(self.config)
+        except (OSError, ImportError) as e:
+            self.startup.blockSignals(True); self.startup.setChecked(not enabled); self.startup.blockSignals(False)
+            QMessageBox.warning(self,"לא ניתן לשנות את ההגדרה",str(e))
     def uninstall(self):
         answer=QMessageBox.question(self,"הסרה מלאה","פעולה זו תסיר את רשימת התוכנות ואת נתוני קוד ה־PIN. להמשיך?")
         if answer!=QMessageBox.Yes:return
         try:
             if os.name == "nt":
+                try:
+                    from .startup import set_startup_enabled
+                    set_startup_enabled(False, sys.executable)
+                except FileNotFoundError:
+                    pass
                 kernel = ctypes.windll.kernel32
                 handle = ctypes.wintypes.HANDLE
                 kernel.OpenEventW.restype = handle
