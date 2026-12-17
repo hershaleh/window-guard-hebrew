@@ -1007,6 +1007,11 @@ class WindowGuard:
             if aid in self.unlocked and before and not now:
                 self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"התוכנה {a['name']} נסגרה וננעלה מחדש אוטומטית."); changed=True
             self.last_pids[aid]=set(now)
+            visible = app_windows(a, True, procs)
+            # Closing the PIN prompt suppresses only the already-hidden window.
+            # If the user brings the protected app up again, lock it again.
+            if aid in self.dismissed and visible:
+                self.dismissed.discard(aid)
             if not now:
                 self.dismissed.discard(aid)
             if not now and aid in self.hidden:
@@ -1015,7 +1020,7 @@ class WindowGuard:
                     self.finish_prompt()
             if aid not in self.unlocked and now:
                 h=self.hidden.setdefault(aid,set())
-                for hwnd in app_windows(a,True,procs):
+                for hwnd in visible:
                     if hide(hwnd): h.add(hwnd)
                 h.difference_update({x for x in h if not user32.IsWindow(x)})
                 if h: self.enqueue(aid)
