@@ -1,7 +1,7 @@
 """Window Guard: נעילת חלונות של יישומים נבחרים באמצעות קוד סודי."""
 from __future__ import annotations
 
-import base64, ctypes, hashlib, hmac, json, os, queue, secrets, sys, threading, time, uuid, winreg, webbrowser, unicodedata
+import base64, ctypes, hashlib, hmac, json, os, queue, secrets, subprocess, sys, threading, time, uuid, winreg, webbrowser, unicodedata
 from ctypes import wintypes
 from pathlib import Path
 import tkinter as tk
@@ -147,6 +147,21 @@ class LockHotkey:
 
 APPDATA = Path(os.environ.get("APPDATA", str(Path.home()))) / "WindowGuard"
 CONFIG_FILE = APPDATA / "config.json"
+GUARDIAN_STOP_EVENT = "Local\\ChosemHaTochnayotGuardianStop"
+
+
+def signal_guardian_stop() -> None:
+    """Tell the separate guardian that the user intentionally exited the app."""
+    try:
+        open_event = kernel32.OpenEventW
+        open_event.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+        open_event.restype = wintypes.HANDLE
+        handle = open_event(0x0002, False, GUARDIAN_STOP_EVENT)
+        if handle:
+            kernel32.SetEvent(handle)
+            kernel32.CloseHandle(handle)
+    except (AttributeError, OSError):
+        pass
 
 def norm(path: str | Path) -> str:
     return os.path.normcase(os.path.abspath(os.fspath(path)))
@@ -514,6 +529,7 @@ class WindowGuard:
 
         if not self.authenticate_startup():
             self._closing = True
+            signal_guardian_stop()
             self.root.destroy()
             return
 
@@ -1007,9 +1023,10 @@ class WindowGuard:
             if aid in self.unlocked and before and not now:
                 self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"התוכנה {a['name']} נסגרה וננעלה מחדש אוטומטית."); changed=True
             self.last_pids[aid]=set(now)
+            all_windows = app_windows(a, False, procs)
             visible = app_windows(a, True, procs)
-            # Closing the PIN prompt suppresses only the already-hidden window.
-            # If the user brings the protected app up again, lock it again.
+            # Recover windows hidden by a previous UI process before it was terminated.
+            # Dismissing the prompt suppresses only those already-hidden windows.
             if aid in self.dismissed and visible:
                 self.dismissed.discard(aid)
             if not now:
@@ -1020,7 +1037,7 @@ class WindowGuard:
                     self.finish_prompt()
             if aid not in self.unlocked and now:
                 h=self.hidden.setdefault(aid,set())
-                for hwnd in visible:
+                for hwnd in all_windows:
                     if hide(hwnd): h.add(hwnd)
                 h.difference_update({x for x in h if not user32.IsWindow(x)})
                 if h: self.enqueue(aid)
@@ -1286,6 +1303,7 @@ class WindowGuard:
         if self._closing:
             return
         self._closing = True
+        signal_guardian_stop()
         self.hotkey.stop()
         for handles in self.hidden.values():
             for hwnd in list(handles): show(hwnd)
@@ -1306,6 +1324,27 @@ def set_taskbar_app_id():
 
 
 def main():
+    # The published Windows build starts under a separate guardian process.
+    # The guardian relaunches this UI if Task Manager terminates it unexpectedly.
+    if getattr(sys, "frozen", False) and "--supervised" not in sys.argv:
+        guardian = program_dir() / "ChosemGuardian.exe"
+        if not guardian.is_file():
+            r = tk.Tk(); r.withdraw()
+            messagebox.showerror(APP_NAME, "קובץ מנגנון ההגנה ChosemGuardian.exe חסר. יש לחלץ מחדש את כל קובצי חבילת התוכנה.")
+            r.destroy()
+            return
+        try:
+            subprocess.Popen(
+                [str(guardian), "--watch", str(Path(sys.executable).resolve())],
+                cwd=str(program_dir()), stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                creationflags=0x00000008 | 0x00000200,
+            )
+        except OSError as exc:
+            r = tk.Tk(); r.withdraw()
+            messagebox.showerror(APP_NAME, f"לא ניתן להפעיל את מנגנון ההגנה הנפרד.\\n\\n{exc}")
+            r.destroy()
+        return
     if pystray is None or Image is None:
         r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
     set_taskbar_app_id()
