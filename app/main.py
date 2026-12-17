@@ -3,7 +3,8 @@ from __future__ import annotations
 import os, sys, uuid, subprocess, shutil, time, ctypes, ctypes.wintypes
 from pathlib import Path
 from PySide6.QtCore import Qt, QTimer, QRegularExpression, QLockFile
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator, QCheckBox)
+from PySide6.QtGui import QRegularExpressionValidator
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QCheckBox)
 from .store import load_config, save_config, load_runtime, save_runtime, APP_DIR
 from .security import hash_pin, verify_pin
 from .windows import running_processes
