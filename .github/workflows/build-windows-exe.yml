@@ -61,17 +61,6 @@ jobs:
           --add-data "assets\tray_icon_32.png;assets"
           window_guard.py
 
-      - name: Build background enforcement and UI recovery EXE
-        shell: cmd
-        run: >-
-          python -m PyInstaller
-          --noconfirm
-          --clean
-          --onefile
-          --windowed
-          --name BackgroundSupport
-          guardian.py
-
       - name: Assemble Hebrew distribution package
         shell: pwsh
         run: |
