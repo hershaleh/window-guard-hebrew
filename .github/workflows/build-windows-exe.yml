@@ -11,6 +11,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: window-guard-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: windows-latest
@@ -43,6 +47,8 @@ jobs:
           git add WindowGuard_Help.pdf
           if (-not (git diff --cached --quiet)) {
             git commit -m "Update Hebrew PDF guide [skip ci]"
+            git fetch origin main
+            git rebase FETCH_HEAD
             git push origin HEAD:main
           }
 
