@@ -1,40 +1,16 @@
-# Changelog
+# יומן שינויים
 
-## 0.6.1 — Released (16-11-2026)
+## גרסה 0.6.1-he
 
-- Improved how the original icon appears in the Windows title bar and taskbar.
-- Updated the system tray icon to match.
-- Updated the Windows build script to include the tray icon file.
+- תרגום ממשק המשתמש לעברית.
+- תרגום תפריטים, כפתורים, חלונות הגדרות, הודעות ואבחון.
+- התאמות ראשוניות לכיווניות ימין־לשמאל.
+- עדכון קישורי GitHub למאגר העברי.
+- תרגום README ומדריך העזרה ב-HTML.
+- מנגנון זיהוי תוכנות, נעילת חלונות ואימות PIN נשארו מבוססי הגרסה המקורית 0.6.1.
 
-## 0.6.0 — Released (09-11-2026)
+הערה: קובץ מדריך ה-PDF שבריפו עדיין באנגלית ויתורגם בנפרד.
 
-- Added a Window Guard icon for the EXE, windows and tray.
-- Added a Settings window.
-- Added an optional **Ctrl+Shift+L** Lock All shortcut.
-- Added **Export Diagnostics** to save a TXT report.
-- Added a **Check for Updates** link to GitHub Releases.
-- Updated the Help files and Windows build script.
-- Reduced unnecessary app-list refreshes.
-- Kept existing PINs and protected apps when migrating older configuration files.
-- Fixed a case where windows could be hidden before a PIN was set.
-- Added an optional confirmation before removing a protected app.
-- Removed deleted apps from the pending PIN prompt queue.
+## גרסאות קודמות
 
-## 0.5.0
-
-- Added File, Applications, Tools, GitHub and Help menus.
-- Added the About window and HTML/PDF Help files.
-- Added GitHub links and community templates.
-
-## 0.4.0
-
-- Saved protected apps between launches.
-- Relocked apps when their running processes closed.
-
-## 0.3.0
-
-- Added support for multiple protected apps, a tray icon and Windows startup.
-
-## 0.2.0
-
-- Added **Select Running App** to pick the process that owns a visible window.
+היסטוריית הגרסאות המקורית זמינה במאגר [Gexos/window-guard](https://github.com/Gexos/window-guard).
