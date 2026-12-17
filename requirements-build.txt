@@ -1,4 +1,4 @@
 -r requirements.txt
-pyinstaller
+pyinstaller>=6.22.0
 reportlab
 python-bidi
