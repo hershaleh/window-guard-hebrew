@@ -9,6 +9,14 @@ STOP_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStopV2"
 ERROR_ALREADY_EXISTS = 183
 WAIT_OBJECT_0 = 0
 
+def newly_detected_pids(current_pids: set[int], already_prompted: set[int]) -> list[int]:
+    """Return PIDs that need a prompt, remembering only currently live PIDs."""
+    already_prompted.intersection_update(current_pids)
+    new_pids = sorted(current_pids - already_prompted)
+    already_prompted.update(new_pids)
+    return new_pids
+
+
 def run() -> int:
     if os.name != "nt": return 2
     kernel = ctypes.windll.kernel32
@@ -45,7 +53,6 @@ def run() -> int:
                     target = os.path.normcase(os.path.abspath(target_path))
                     pids = {pid for pid, path in processes if path == target}
                     already_prompted = prompted.setdefault(app_id, set())
-                    already_prompted.intersection_update(pids)
                     if not pids:
                         if app_id in unlocked:
                             unlocked.discard(app_id); runtime["unlocked"] = sorted(unlocked); save_runtime(runtime)
@@ -55,8 +62,7 @@ def run() -> int:
                         continue
                     for pid in pids: set_process_windows(pid, False)
                     # One prompt per newly launched process; a later launch is prompted again.
-                    for pid in sorted(pids - already_prompted):
-                        already_prompted.add(pid)
+                    for pid in newly_detected_pids(pids, already_prompted):
                         command = ([sys.executable, "--prompt", app_id] if getattr(sys, "frozen", False)
                                    else [sys.executable, "-m", "app.main", "--prompt", app_id])
                         try: subprocess.Popen(command, close_fds=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
