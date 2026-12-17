@@ -1,5 +1,5 @@
 name: דיווח על תקלה
-description: דיווח על תקלה שניתן לשחזר במגן חלונות
+description: דיווח על תקלה שניתן לשחזר בחוסם התוכנות
 title: "[תקלה]: "
 body:
   - type: markdown
@@ -9,7 +9,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: גרסת מגן חלונות
+      label: גרסת חוסם התוכנות
       placeholder: "0.6.1"
     validations:
       required: true
@@ -23,9 +23,9 @@ body:
   - type: dropdown
     id: build
     attributes:
-      label: כיצד הפעלתם את מגן חלונות?
+      label: כיצד הפעלתם את חוסם התוכנות?
       options:
-        - קובץ WindowGuard.exe
+        - קובץ ChosemHaTochnayot.exe
         - קוד המקור של Python
     validations:
       required: true
