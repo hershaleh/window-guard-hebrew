@@ -60,7 +60,7 @@ jobs:
           --clean
           --onefile
           --windowed
-          --name WindowGuard
+          --name ChosemHaTochnayot
           --icon "assets\window_guard.ico"
           --add-data "assets\window_guard.ico;assets"
           --add-data "assets\window_guard_icon.png;assets"
@@ -70,20 +70,20 @@ jobs:
       - name: Assemble Hebrew distribution package
         shell: pwsh
         run: |
-          $package = "dist\WindowGuard-hebrew"
+          $package = "dist\ChosemHaTochnayot"
           New-Item -ItemType Directory -Path $package -Force | Out-Null
-          Copy-Item "dist\WindowGuard.exe" $package
+          Copy-Item "dist\ChosemHaTochnayot.exe" $package
           Copy-Item "WindowGuard_Help.html" $package
           Copy-Item "WindowGuard_Help.pdf" $package
           Copy-Item "README.md" $package
           Copy-Item "LICENSE" $package
-          Compress-Archive -Path $package -DestinationPath "WindowGuard-hebrew.zip" -Force
+          Compress-Archive -Path $package -DestinationPath "ChosemHaTochnayot.zip" -Force
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: WindowGuard-hebrew-Windows
-          path: WindowGuard-hebrew.zip
+          name: ChosemHaTochnayot-Windows
+          path: ChosemHaTochnayot.zip
           if-no-files-found: error
           retention-days: 30
 
@@ -96,7 +96,7 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag "WindowGuard-hebrew.zip" --clobber
+            gh release upload $tag "ChosemHaTochnayot.zip" --clobber
           } else {
-            gh release create $tag "WindowGuard-hebrew.zip" --title "מגן חלונות $tag" --generate-notes
+            gh release create $tag "ChosemHaTochnayot.zip" --title "חוסם התוכנות $tag" --generate-notes
           }
