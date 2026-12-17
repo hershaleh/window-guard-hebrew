@@ -1,23 +1,22 @@
-# Window Guard v0.5.0
+# מגן חלונות 0.5.0
 
-v0.5.0 focuses on project polish and open-source integration.
+גרסה 0.5.0 התמקדה בליטוש התוכנה ובהרחבת השילוב עם GitHub.
 
-## What's new
+## מה חדש?
 
-- New File, Applications, Tools, GitHub, and Help menus
-- Direct access to the official GitHub repository from Window Guard
-- Open Latest Release and All Releases
-- Report Bug / Request Feature through GitHub issue forms
-- View existing Issues
-- Copy the repository URL
-- Open the Window Guard configuration folder
-- Open the application folder
-- Updated About window showing **Giorgos Xanthopoulos aka gexos**
-- Updated HTML/PDF help manual
-- GitHub bug-report and feature-request forms
-- Pull request template
-- GitHub Actions syntax-check workflow
+- תפריטים: קובץ, תוכנות, כלים, GitHub ועזרה.
+- גישה ישירה למאגר GitHub מתוך מגן חלונות.
+- פתיחת הגרסה האחרונה וכל הגרסאות שפורסמו.
+- דיווח על תקלה והצעת תכונה באמצעות טפסים ב-GitHub.
+- צפייה בתקלות קיימות.
+- העתקת כתובת המאגר.
+- פתיחת תיקיית ההגדרות ותיקיית התוכנה.
+- חלון אודות מעודכן עם קרדיט ליוצר המקורי, Giorgos Xanthopoulos (gexos).
+- עדכון מדריכי העזרה ב-HTML וב-PDF.
+- טפסים לדיווח על תקלה ולהצעת תכונה.
+- תבנית לבקשות משיכה.
+- בדיקת תקינות תחביר Python באמצעות GitHub Actions.
 
-## Security note
+## הערת אבטחה
 
-Window Guard remains a privacy/convenience lock rather than administrator-proof Windows security. See `SECURITY.md` and the Help manual for details.
+מגן חלונות נשאר כלי פרטיות ונוחות, ולא מנגנון אבטחה של Windows שאי אפשר לעקוף. לפרטים נוספים ראו את הקובץ SECURITY.md ואת מדריך העזרה.
