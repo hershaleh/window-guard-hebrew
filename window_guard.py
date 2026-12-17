@@ -7,7 +7,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
-from runtime_state import read_status, read_unlocked, write_unlocked
+from runtime_state import read_status, read_unlocked, write_unlocked, read_prompt_requests, clear_prompt_requests
 
 try:
     import pystray
@@ -1109,6 +1109,8 @@ class WindowGuard:
         else:
             status = self.hidden
 
+        prompt_requests = read_prompt_requests() if self.external_enforcement else set()
+        handled_prompt_requests = set()
         for app in self.apps():
             aid = str(app["id"])
             now = target_pids(app, procs)
@@ -1137,12 +1139,22 @@ class WindowGuard:
             if not now:
                 self.dismissed.discard(aid)
                 self.hidden[aid] = set()
+                if aid in prompt_requests:
+                    handled_prompt_requests.add(aid)
                 if self.current == aid:
                     self.finish_prompt()
                     if self.background_prompt_only:
                         return
+            elif aid in prompt_requests:
+                self.dismissed.discard(aid)
+                if aid not in self.unlocked and self.hidden.get(aid):
+                    self.enqueue(aid)
+                    handled_prompt_requests.add(aid)
             elif aid not in self.unlocked and self.hidden.get(aid):
                 self.enqueue(aid)
+
+        if handled_prompt_requests:
+            clear_prompt_requests(handled_prompt_requests)
 
         if not self.background_prompt_only and (changed or time.monotonic() - self._last_refresh > 1.0):
             self.refresh()
