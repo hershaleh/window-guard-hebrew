@@ -575,7 +575,7 @@ class WindowGuard:
 
         if not self.authenticate_startup():
             self._closing = True
-            signal_guardian_stop()
+            signal_guardian_dormant()
             self.root.destroy()
             return
 
