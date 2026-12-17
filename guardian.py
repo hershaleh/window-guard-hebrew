@@ -257,6 +257,7 @@ def main() -> int:
             # The dormant signal may race with the child process exit.
             if kernel32.WaitForSingleObject(dormant_event, 0) == WAIT_OBJECT_0:
                 kernel32.ResetEvent(dormant_event)
+                kernel32.ResetEvent(prompt_event)
                 break
             if kernel32.WaitForSingleObject(stop_event, 0) == WAIT_OBJECT_0: return 0
             # Unexpected UI crash: restart the manager.
