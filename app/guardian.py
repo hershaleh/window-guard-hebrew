@@ -9,12 +9,13 @@ STOP_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStopV2"
 ERROR_ALREADY_EXISTS = 183
 WAIT_OBJECT_0 = 0
 
-def newly_detected_pids(current_pids: set[int], already_prompted: set[int]) -> list[int]:
-    """Return PIDs that need a prompt, remembering only currently live PIDs."""
-    already_prompted.intersection_update(current_pids)
-    new_pids = sorted(current_pids - already_prompted)
-    already_prompted.update(new_pids)
-    return new_pids
+def app_prompt_transition(current_pids: set[int], prompt_session_active: bool) -> tuple[bool, bool]:
+    """Return whether to show one prompt for this app session and the next state."""
+    if not current_pids:
+        return False, False
+    if not prompt_session_active:
+        return True, True
+    return False, True
 
 
 def run() -> int:
@@ -40,7 +41,7 @@ def run() -> int:
     runtime = load_runtime()
     if runtime.get("unlocked"):
         runtime["unlocked"] = []; save_runtime(runtime)
-    prompted: dict[str, set[int]] = {}
+    prompted_apps: set[str] = set()
     try:
         while kernel.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
             try:
@@ -52,8 +53,8 @@ def run() -> int:
                     configured_ids.add(app_id)
                     target = os.path.normcase(os.path.abspath(target_path))
                     pids = {pid for pid, path in processes if path == target}
-                    already_prompted = prompted.setdefault(app_id, set())
                     if not pids:
+                        prompted_apps.discard(app_id)
                         if app_id in unlocked:
                             unlocked.discard(app_id); runtime["unlocked"] = sorted(unlocked); save_runtime(runtime)
                         continue
@@ -61,13 +62,15 @@ def run() -> int:
                         for pid in pids: set_process_windows(pid, True)
                         continue
                     for pid in pids: set_process_windows(pid, False)
-                    # One prompt per newly launched process; a later launch is prompted again.
-                    for pid in newly_detected_pids(pids, already_prompted):
+                    # One prompt for the entire app session (not for every helper process).
+                    show_prompt, active = app_prompt_transition(pids, app_id in prompted_apps)
+                    if active: prompted_apps.add(app_id)
+                    if show_prompt:
                         command = ([sys.executable, "--prompt", app_id] if getattr(sys, "frozen", False)
                                    else [sys.executable, "-m", "app.main", "--prompt", app_id])
                         try: subprocess.Popen(command, close_fds=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                         except OSError: pass  # Fail closed: keep the process window hidden.
-                for stale in set(prompted) - configured_ids: prompted.pop(stale, None)
+                prompted_apps.intersection_update(configured_ids)
                 time.sleep(0.30)
             except (OSError, RuntimeError, ValueError, KeyError): time.sleep(1.0)
     finally:
