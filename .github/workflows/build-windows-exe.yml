@@ -38,8 +38,9 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-build.txt
 
-      - name: Check Python syntax
-        run: python -m py_compile window_guard.py guardian.py runtime_state.py
+      - name: Check Python syntax and runtime-state tests
+        run: |
+          python -m py_compile window_guard.py guardian.py runtime_state.py
           python -m unittest discover -s tests -v
 
       - name: Generate Hebrew PDF guide
@@ -74,7 +75,7 @@ jobs:
           --add-data "assets\tray_icon_32.png;assets"
           window_guard.py
 
-      - name: Build independent guardian EXE
+      - name: Build background enforcement and UI recovery EXE
         shell: cmd
         run: >-
           python -m PyInstaller
