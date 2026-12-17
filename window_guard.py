@@ -663,7 +663,7 @@ class WindowGuard:
         tree=ttk.Treeview(f,columns=("title","exe","pid","path"),show="headings"); tree.grid(row=2,column=0,sticky="nsew")
         for c,t,w in (("title","כותרת החלון",320),("exe","קובץ הפעלה",140),("pid","מזהה תהליך",80),("path","נתיב לקובץ",420)):
             tree.heading(c,text=t); tree.column(c,width=w)
-        items={}; status=tk.StringVar(); bottom=ttk.Frame(f); bottom.grid(row=3,column=0,sticky="ew",pady=(10,0)); ttk.Label(bottom,textvariable=status).pack(side="left")
+        items={}; status=tk.StringVar(); bottom=ttk.Frame(f); bottom.grid(row=3,column=0,sticky="ew",pady=(10,0)); ttk.Label(bottom,textvariable=status).pack(side="right")
         def refill():
             for x in tree.get_children(): tree.delete(x)
             items.clear(); data=visible_apps()
@@ -679,7 +679,7 @@ class WindowGuard:
                 if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=win)
             except: pass
             self.add_app(a["name"],path); win.destroy()
-        ttk.Button(bottom,text="Refresh",command=refill).pack(side="right",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="right")
+        ttk.Button(bottom,text="רענון",command=refill).pack(side="left",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="left")
         tree.bind("<Double-1>",lambda e:choose()); refill()
 
     def browse(self):
@@ -853,7 +853,7 @@ class WindowGuard:
         frame = ttk.Frame(win, padding=22)
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="הגדרות", font=("Segoe UI", 17, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="ההעדפות האלה יישמרו גם להפעלות הבאות.").pack(anchor="w", pady=(2, 16))
+        ttk.Label(frame, text="ההעדפות האלה יישמרו גם להפעלות הבאות.", anchor="e", justify="right").pack(anchor="e", pady=(2, 16))
 
         opts = self.settings()
         start_var = tk.BooleanVar(value=startup_exists())
@@ -870,22 +870,22 @@ class WindowGuard:
             ("בקשת אישור לפני הסרת תוכנה מהרשימה המוגנת", remove_var),
             ("הפעלת קיצור המקשים Ctrl+Shift+L לנעילת הכול", hotkey_var),
         ):
-            ttk.Checkbutton(frame, text=title, variable=var).pack(anchor="w", pady=5)
+            ttk.Checkbutton(frame, text=title, variable=var).pack(anchor="e", pady=5)
 
         interval_row = ttk.Frame(frame)
-        interval_row.pack(anchor="w", fill="x", pady=(15, 4))
-        ttk.Label(interval_row, text="תדירות בדיקת התוכנות:").pack(side="left", padx=(0, 12))
+        interval_row.pack(anchor="e", fill="x", pady=(15, 4))
+        ttk.Label(interval_row, text="תדירות בדיקת התוכנות:").pack(side="right", padx=(0, 12))
         interval_box = ttk.Combobox(
             interval_row, textvariable=interval_var, state="readonly",
             values=("250", "350", "500", "1000"), width=9,
         )
-        interval_box.pack(side="left")
-        ttk.Label(interval_row, text="אלפיות השנייה").pack(side="left", padx=8)
+        interval_box.pack(side="right")
+        ttk.Label(interval_row, text="אלפיות השנייה").pack(side="right", padx=8)
         ttk.Label(
             frame,
             text="מרווח קצר בודק בתדירות גבוהה יותר וצורך יותר מעבד. מומלץ להשתמש ב־350 אלפיות השנייה.",
             wraplength=500,
-        ).pack(anchor="w", pady=(4, 18))
+        ).pack(anchor="e", pady=(4, 18))
 
         def save_settings():
             enable_startup = bool(start_var.get())
@@ -914,7 +914,7 @@ class WindowGuard:
 
         buttons = ttk.Frame(frame)
         buttons.pack(side="bottom", anchor="w", fill="x")
-        ttk.Button(buttons, text="Save", command=save_settings).pack(side="right")
+        ttk.Button(buttons, text="שמירה", command=save_settings).pack(side="right")
         ttk.Button(buttons, text="ביטול", command=win.destroy).pack(side="right", padx=(0, 10))
 
     def toggle_startup(self):
@@ -1104,7 +1104,7 @@ def set_taskbar_app_id():
         method = ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID
         method.argtypes = [wintypes.LPCWSTR]
         method.restype = ctypes.c_long
-        method("Gexos.WindowGuard.Desktop")
+        method("Hershaleh.WindowGuard.Hebrew")
     except (OSError, AttributeError):
         pass
 
