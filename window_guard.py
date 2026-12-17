@@ -464,7 +464,7 @@ def open_local_document(filename: str, parent=None) -> None:
     if not path.exists():
         messagebox.showerror(
             APP_NAME,
-            f"Help file not found:\n\n{path}\n\nKeep the help files in the same folder as WindowGuard.exe.",
+            f"קובץ העזרה לא נמצא:\n\n{path}\n\nיש לשמור את קובצי העזרה באותה תיקייה שבה נמצא WindowGuard.exe.",
             parent=parent,
         )
         return
@@ -605,8 +605,8 @@ class WindowGuard:
         menubar.add_cascade(label="עזרה", menu=help_menu)
         self.root.config(menu=menubar)
         main = ttk.Frame(self.root, padding=16); main.pack(fill="both", expand=True); main.columnconfigure(0,weight=1); main.rowconfigure(3,weight=1)
-        ttk.Label(main,text=APP_NAME,font=("Segoe UI",20,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Label(main,text="התוכנות נשארות ברשימת ההגנה. פתיחה בקוד תקפה עד לסגירה מלאה של התוכנה.",wraplength=840).grid(row=1,column=0,sticky="w",pady=(2,14))
+        ttk.Label(main,text=APP_NAME,font=("Segoe UI",20,"bold"),anchor="e").grid(row=0,column=0,sticky="e")
+        ttk.Label(main,text="התוכנות נשארות ברשימת ההגנה. פתיחה בקוד תקפה עד לסגירה מלאה של התוכנה.",wraplength=840,justify="right").grid(row=1,column=0,sticky="e",pady=(2,14))
         bar=ttk.Frame(main); bar.grid(row=2,column=0,sticky="ew",pady=(0,8))
         ttk.Button(bar,text="הוספת תוכנה פעילה",command=self.add_running).pack(side="left")
         ttk.Button(bar,text="בחירת קובץ EXE...",command=self.browse).pack(side="left",padx=(8,0))
@@ -623,8 +623,8 @@ class WindowGuard:
         ttk.Button(acts,text="נעילת התוכנה שנבחרה",command=self.lock_selected).pack(side="right")
         ttk.Button(acts,text="נעילת הכול כעת",command=self.lock_all).pack(side="right",padx=(0,8))
         ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="w",pady=(2,8))
-        ttk.Separator(main).grid(row=6,column=0,sticky="ew",pady=(4,10)); ttk.Label(main,textvariable=self.status,wraplength=840).grid(row=7,column=0,sticky="w")
-        ttk.Label(main,text="לאחר סגירה מלאה של תוכנה שנפתחה, היא ננעלת אוטומטית לקראת ההפעלה הבאה.",wraplength=840).grid(row=8,column=0,sticky="w",pady=(8,0))
+        ttk.Separator(main).grid(row=6,column=0,sticky="ew",pady=(4,10)); ttk.Label(main,textvariable=self.status,wraplength=840,anchor="e",justify="right").grid(row=7,column=0,sticky="e")
+        ttk.Label(main,text="לאחר סגירה מלאה של תוכנה שנפתחה, היא ננעלת אוטומטית לקראת ההפעלה הבאה.",wraplength=840,justify="right").grid(row=8,column=0,sticky="e",pady=(8,0))
 
     def refresh(self):
         selected=self.tree.selection(); idx=None
@@ -913,7 +913,7 @@ class WindowGuard:
             self._settings_win = None
 
         buttons = ttk.Frame(frame)
-        buttons.pack(side="bottom", anchor="e", fill="x")
+        buttons.pack(side="bottom", anchor="w", fill="x")
         ttk.Button(buttons, text="Save", command=save_settings).pack(side="right")
         ttk.Button(buttons, text="ביטול", command=win.destroy).pack(side="right", padx=(0, 10))
 
@@ -968,7 +968,7 @@ class WindowGuard:
 
     def about(self):
         win = new_window(self.root)
-        win.title(f"About {APP_NAME}")
+        win.title(f"אודות {APP_NAME}")
         win.geometry("565x550")
         win.resizable(False, False)
         win.transient(self.root)
@@ -990,9 +990,9 @@ class WindowGuard:
             text="נעילת תוכנות Windows נבחרות באמצעות קוד סודי. כל תוכנה ננעלת מחדש לאחר סגירתה.",
             wraplength=490, justify="center",
         ).pack(pady=(0, 13))
-        ttk.Label(frame, text="Giorgos Xanthopoulos aka gexos", font=("Segoe UI", 10, "bold")).pack()
+        ttk.Label(frame, text="גרסה עברית: hershaleh | מבוסס על Window Guard מאת Giorgos Xanthopoulos", font=("Segoe UI", 10, "bold")).pack()
         ttk.Label(frame, text="רישיון MIT").pack(pady=(5, 0))
-        ttk.Label(frame, text="github.com/gexos/window-guard").pack(pady=(5, 0))
+        ttk.Label(frame, text="github.com/hershaleh/window-guard-hebrew").pack(pady=(5, 0))
         ttk.Label(
             frame,
             text="מגן חלונות מסתיר חלונות של תוכנות. הוא אינו תחליף לאבטחת חשבון Windows.",
