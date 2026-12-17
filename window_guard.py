@@ -158,7 +158,10 @@ def signal_guardian_stop() -> None:
         open_event.restype = wintypes.HANDLE
         handle = open_event(0x0002, False, GUARDIAN_STOP_EVENT)
         if handle:
-            kernel32.SetEvent(handle)
+            set_event = kernel32.SetEvent
+            set_event.argtypes = [wintypes.HANDLE]
+            set_event.restype = wintypes.BOOL
+            set_event(handle)
             kernel32.CloseHandle(handle)
     except (AttributeError, OSError):
         pass
