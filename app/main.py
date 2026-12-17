@@ -1,9 +1,9 @@
 """Modern Qt interface for חוסם התוכנות."""
 from __future__ import annotations
-import os, sys, uuid, subprocess
+import os, sys, uuid, subprocess, shutil, time, ctypes
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog)
+from PySide6.QtCore import Qt, QTimer, QRegularExpression
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator)
 from .store import load_config, save_config, load_runtime, save_runtime, APP_DIR
 from .security import hash_pin, verify_pin
 from .windows import running_processes
@@ -31,7 +31,7 @@ class PinDialog(QDialog):
     def __init__(self, title: str, parent=None):
         super().__init__(parent); self.setWindowTitle(title); self.setMinimumWidth(340)
         layout=QVBoxLayout(self); label=QLabel("הזן קוד PIN בן 4 עד 12 ספרות"); layout.addWidget(label)
-        self.edit=QLineEdit(); self.edit.setEchoMode(QLineEdit.Password); self.edit.setMaxLength(12); self.edit.setPlaceholderText("קוד PIN"); layout.addWidget(self.edit)
+        self.edit=QLineEdit(); self.edit.setEchoMode(QLineEdit.Password); self.edit.setMaxLength(12); self.edit.setPlaceholderText("קוד PIN"); self.edit.setValidator(QRegularExpressionValidator(QRegularExpression("[0-9]{0,12}"), self.edit)); layout.addWidget(self.edit)
         buttons=QDialogButtonBox(QDialogButtonBox.Ok|QDialogButtonBox.Cancel); buttons.accepted.connect(self.accept); buttons.rejected.connect(self.reject); layout.addWidget(buttons)
     def value(self): return self.edit.text()
 
@@ -101,9 +101,13 @@ class MainWindow(QMainWindow):
         answer=QMessageBox.question(self,"הסרה מלאה","פעולה זו תסיר את רשימת התוכנות ואת נתוני קוד ה־PIN. להמשיך?")
         if answer!=QMessageBox.Yes:return
         try:
-            for p in (APP_DIR/"config.json",APP_DIR/"runtime.json"):
-                if p.exists():p.unlink()
-            QMessageBox.information(self,"הנתונים הוסרו","נתוני התוכנה הוסרו. אפשר לסגור את התוכנה ולמחוק את קובץ ה־EXE.")
+            if os.name == "nt":
+                kernel = ctypes.windll.kernel32
+                event = kernel.OpenEventW(0x0002, False, "Local\\ChosemHaTochnayotGuardianStopV2")
+                if event:
+                    kernel.SetEvent(event); kernel.CloseHandle(event); time.sleep(0.6)
+            if APP_DIR.exists(): shutil.rmtree(APP_DIR)
+            QMessageBox.information(self,"הנתונים הוסרו","מנגנון הרקע קיבל הוראת עצירה ונתוני התוכנה הוסרו. אפשר לסגור ולמחוק את קובץ ה־EXE.")
             self.close()
         except OSError as e: QMessageBox.critical(self,"שגיאה",str(e))
 
@@ -128,7 +132,7 @@ def prompt(app_id: str) -> int:
 def main():
     if "--guardian" in sys.argv:
         from .guardian import run; return run()
-    app=QApplication(sys.argv); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
+    app=QApplication(sys.argv); app.setLayoutDirection(Qt.RightToLeft); app.setStyle("Fusion"); app.setStyleSheet(STYLE)
     if "--prompt" in sys.argv:
         try:return prompt(sys.argv[sys.argv.index("--prompt")+1])
         except (IndexError,RuntimeError):return 1
