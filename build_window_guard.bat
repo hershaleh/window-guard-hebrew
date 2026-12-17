@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-title Build Window Guard v0.6.1
+title Build Chosem HaTochnayot v0.6.1
 
 for %%F in ("assets\window_guard.ico" "assets\window_guard_icon.png" "assets\tray_icon_32.png") do (
   if not exist %%F (
@@ -19,7 +19,7 @@ python -m PyInstaller ^
   --clean ^
   --onefile ^
   --windowed ^
-  --name WindowGuard ^
+  --name ChosemHaTochnayot ^
   --icon "assets\window_guard.ico" ^
   --add-data "assets\window_guard.ico:assets" ^
   --add-data "assets\window_guard_icon.png:assets" ^
@@ -36,7 +36,7 @@ if exist "README.md" copy /Y "README.md" "dist\README.md" >nul
 if exist "LICENSE" copy /Y "LICENSE" "dist\LICENSE" >nul
 
 echo.
-echo Build completed: dist\WindowGuard.exe
+echo Build completed: dist\ChosemHaTochnayot.exe
 echo.
 pause
 exit /b 0
