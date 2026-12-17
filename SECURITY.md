@@ -1,9 +1,9 @@
-# Security notes
+# הערות אבטחה
 
-Window Guard hides windows of programs you've chosen to protect. It isn't a security boundary built into Windows.
+מגן חלונות מסתיר חלונות של תוכנות שבחרתם להגן עליהן. הוא אינו גבול אבטחה מובנה של Windows.
 
-Someone who has access to Task Manager, the configuration file or administrative tools may be able to bypass it. A protected window may also appear briefly before Window Guard detects and hides it.
+משתמש שיש לו גישה למנהל המשימות, לקובץ ההגדרות או לכלי ניהול עשוי לעקוף את ההגנה. כמו כן, חלון של תוכנה מוגנת עלול להופיע לזמן קצר לפני שמגן חלונות מזהה ומסתיר אותו.
 
-For protecting the whole computer, lock Windows with **Windows + L** and use a properly secured Windows account.
+להגנה על המחשב כולו, נעלו את Windows באמצעות **Windows + L** והשתמשו בחשבון Windows שמוגן כראוי.
 
-If you find a problem that is safe to discuss publicly, open a [GitHub issue](https://github.com/Gexos/window-guard/issues). Don't post PINs, passwords, private file paths, confidential window titles or personal data.
+אם מצאתם בעיה שאפשר לדווח עליה בפומבי, פתחו [דיווח תקלה במאגר העברי](https://github.com/hershaleh/window-guard-hebrew/issues). אין לפרסם קודים סודיים, סיסמאות, נתיבי קבצים פרטיים, כותרות חלונות חסויות או מידע אישי.
