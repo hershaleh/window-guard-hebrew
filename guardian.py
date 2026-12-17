@@ -272,8 +272,13 @@ def main() -> int:
                     manager = subprocess.Popen([app_path, "--supervised"], cwd=str(Path(app_path).parent))
                 except OSError:
                     continue
-                manager_handles = (wintypes.HANDLE * 3)(stop_event, wintypes.HANDLE(int(manager._handle)), dormant_event)
-                manager_result = kernel32.WaitForMultipleObjects(3, manager_handles, False, INFINITE)
+                manager_handles = (wintypes.HANDLE * 4)(stop_event, wintypes.HANDLE(int(manager._handle)), dormant_event, show_event)
+                while True:
+                    manager_result = kernel32.WaitForMultipleObjects(4, manager_handles, False, INFINITE)
+                    if manager_result == WAIT_OBJECT_0 + 3:
+                        kernel32.ResetEvent(show_event)
+                        continue
+                    break
                 if manager_result == WAIT_OBJECT_0:
                     try: manager.wait(timeout=3)
                     except subprocess.TimeoutExpired: manager.terminate()
