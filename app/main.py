@@ -158,7 +158,7 @@ def prompt(app_id: str) -> int:
             state=load_runtime(); state.setdefault("unlocked",[])
             if app_id not in state["unlocked"]:state["unlocked"].append(app_id)
             save_runtime(state); return 0
-        QMessageBox.warning(None,"קוד שגוי",f"הקוד אינו נכון. נותרו {2-attempt} ניסיונות.")
+        QMessageBox.warning(dialog,"קוד שגוי",f"הקוד אינו נכון. נותרו {2-attempt} ניסיונות.")
         dialog.edit.clear()
     return 1
 
@@ -182,7 +182,7 @@ def main():
         if first.exec()!=QDialog.Accepted:return 1
         try: config["pin"]=hash_pin(first.value())
         except ValueError:
-            QMessageBox.warning(None,"קוד לא תקין","יש לבחור 4 עד 12 ספרות."); return 1
+            QMessageBox.warning(first,"קוד לא תקין","יש לבחור 4 עד 12 ספרות."); return 1
         save_config(config)
     else:
         authenticated=False
@@ -191,7 +191,7 @@ def main():
             login.setWindowFlags(Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint)
             if login.exec()!=QDialog.Accepted:return 1
             if verify_pin(login.value(),config["pin"]): authenticated=True; break
-            QMessageBox.warning(None,"קוד שגוי",f"קוד שגוי. נותרו {2-attempt} ניסיונות.")
+            QMessageBox.warning(login,"קוד שגוי",f"קוד שגוי. נותרו {2-attempt} ניסיונות.")
         if not authenticated:return 1
     window=MainWindow(); window.show()
     return app.exec()
