@@ -151,6 +151,7 @@ APPDATA = Path(os.environ.get("APPDATA", str(Path.home()))) / "WindowGuard"
 CONFIG_FILE = APPDATA / "config.json"
 GUARDIAN_STOP_EVENT = "Local\\ChosemHaTochnayotGuardianStop"
 GUARDIAN_DORMANT_EVENT = "Local\\ChosemHaTochnayotGuardianDormant"
+GUARDIAN_SHOW_EVENT = "Local\\ChosemHaTochnayotGuardianShow"
 
 
 def signal_guardian_stop() -> None:
@@ -169,6 +170,22 @@ def signal_guardian_stop() -> None:
     except (AttributeError, OSError):
         pass
 
+def request_guardian_show() -> bool:
+    """Ask an already-running background Guardian to reopen the manager."""
+    try:
+        open_event = kernel32.OpenEventW
+        open_event.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+        open_event.restype = wintypes.HANDLE
+        handle = open_event(0x0002, False, GUARDIAN_SHOW_EVENT)
+        if not handle: return False
+        set_event = kernel32.SetEvent
+        set_event.argtypes = [wintypes.HANDLE]
+        set_event.restype = wintypes.BOOL
+        result = bool(set_event(handle))
+        kernel32.CloseHandle(handle)
+        return result
+    except (AttributeError, OSError):
+        return False
 def signal_guardian_dormant() -> None:
     """Tell Guardian the visible UI closed while protection remains active."""
     try:
@@ -1451,6 +1468,8 @@ class WindowGuard:
             try: self.tray.stop()
             except: pass
         if self.external_enforcement:
+            self.unlocked.clear()
+            write_unlocked(set())
             signal_guardian_dormant()
         else:
             for handles in self.hidden.values():
@@ -1475,6 +1494,8 @@ def main():
         raise SystemExit(guardian.main())
 
     if getattr(sys, "frozen", False) and "--supervised" not in sys.argv:
+        if request_guardian_show():
+            return
         try:
             subprocess.Popen(
                 [str(Path(sys.executable).resolve()), "--guardian"],
