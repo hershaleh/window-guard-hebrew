@@ -9,6 +9,16 @@ STOP_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStopV2"
 ERROR_ALREADY_EXISTS = 183
 WAIT_OBJECT_0 = 0
 
+def live_unlocked_app_ids(config: dict, unlocked: set[str], processes: list[tuple[int, str]]) -> set[str]:
+    """Keep an unlock only while that app already has a live process session."""
+    running_paths = {path for _, path in processes}
+    return {
+        item["id"] for item in config.get("apps", [])
+        if item.get("id") in unlocked and item.get("path")
+        and os.path.normcase(os.path.abspath(item["path"])) in running_paths
+    }
+
+
 def app_prompt_transition(current_pids: set[int], prompt_session_active: bool) -> tuple[bool, bool]:
     """Return whether to show one prompt for this app session and the next state."""
     if not current_pids:
@@ -38,9 +48,12 @@ def run() -> int:
     stop_event = kernel.CreateEventW(None, True, False, STOP_EVENT_NAME)
     if not stop_event:
         kernel.CloseHandle(mutex); return 4
+    # Preserve manager-authorized apps that are already running; discard only
+    # stale unlocks whose processes have ended while Guardian was offline.
     runtime = load_runtime()
-    if runtime.get("unlocked"):
-        runtime["unlocked"] = []; save_runtime(runtime)
+    startup_config = load_config()
+    runtime["unlocked"] = sorted(live_unlocked_app_ids(startup_config, set(runtime.get("unlocked", [])), running_processes()))
+    save_runtime(runtime)
     prompted_apps: set[str] = set()
     tracked_targets: dict[str, str] = {}
     try:
