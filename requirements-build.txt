@@ -1,2 +1,4 @@
 -r requirements.txt
 pyinstaller
+reportlab
+python-bidi
