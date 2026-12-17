@@ -1,5 +1,5 @@
 name: הצעת תכונה
-description: הצעת שיפור למגן חלונות
+description: הצעת שיפור לחוסם התוכנות
 title: "[הצעה]: "
 body:
   - type: textarea
