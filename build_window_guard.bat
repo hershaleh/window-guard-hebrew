@@ -27,34 +27,7 @@ python -m PyInstaller ^
   --add-data "assets\window_guard.ico:assets" ^
   --add-data "assets\window_guard_icon.png:assets" ^
   --add-data "assets\tray_icon_32.png:assets" ^
+  --hidden-import guardian ^
   window_guard.py
 if errorlevel 1 goto :failed
 
-python -m PyInstaller ^
-  --noconfirm ^
-  --clean ^
-  --onefile ^
-  --windowed ^
-  --name BackgroundSupport ^
-  guardian.py
-if errorlevel 1 goto :failed
-
-copy /Y "WindowGuard_Help.html" "dist\WindowGuard_Help.html" >nul
-if errorlevel 1 goto :failed
-copy /Y "WindowGuard_Help.pdf" "dist\WindowGuard_Help.pdf" >nul
-if errorlevel 1 goto :failed
-
-if exist "README.md" copy /Y "README.md" "dist\README.md" >nul
-if exist "LICENSE" copy /Y "LICENSE" "dist\LICENSE" >nul
-
-echo.
-echo Build completed: dist\ChosemHaTochnayot.exe and dist\BackgroundSupport.exe
-echo.
-pause
-exit /b 0
-
-:failed
-echo.
-echo Build failed. Review the errors above.
-pause
-exit /b 1
