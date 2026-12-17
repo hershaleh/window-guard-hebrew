@@ -3,7 +3,7 @@ from __future__ import annotations
 import os, subprocess
 
 VALUE_NAME = "ChosemHaTochnayotGuardian"
-RUN_KEY = r"Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 def build_startup_command(executable: str) -> str:
     return subprocess.list2cmdline([os.path.abspath(executable), "--guardian"])
