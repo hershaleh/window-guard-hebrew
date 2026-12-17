@@ -722,6 +722,8 @@ class WindowGuard:
         tools_menu.add_command(label="פתיחת תיקיית ההגדרות", command=self.open_config_folder)
         tools_menu.add_command(label="פתיחת תיקיית התוכנה", command=self.open_program_folder)
         tools_menu.add_separator()
+        tools_menu.add_command(label="הסרת חוסם התוכנות...", command=self.uninstall_app)
+        tools_menu.add_separator()
         tools_menu.add_checkbutton(
             label="הפעלת חוסם התוכנות עם Windows",
             variable=self.startup_var,
@@ -1346,6 +1348,68 @@ class WindowGuard:
 
     def show_main(self): self.root.deiconify(); self.root.lift()
     def hide_to_tray(self): self.root.withdraw() if pystray is not None else self.exit_app()
+    def uninstall_app(self):
+        """Remove startup integration and all persisted protection data."""
+        if not messagebox.askyesno(
+            APP_NAME,
+            "הסרת חוסם התוכנות תמחק לצמיתות את הסיסמה, רשימת התוכנות החסומות וכל ההגדרות מהמחשב.\n\nלהמשיך?",
+            icon="warning",
+            parent=self.root,
+        ):
+            return
+
+        pin_record = self.cfg.get("pin")
+        if pin_record:
+            entered = simpledialog.askstring(
+                APP_NAME, "לאישור ההסרה יש להזין את הקוד הסודי:", show="*", parent=self.root
+            )
+            if entered is None:
+                return
+            if not check_pin(entered, pin_record):
+                messagebox.showerror(APP_NAME, "הקוד הסודי שגוי. ההסרה בוטלה.", parent=self.root)
+                return
+
+        try:
+            set_startup(False)
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"לא ניתן לבטל את ההפעלה האוטומטית.\n\n{exc}", parent=self.root)
+            return
+
+        signal_guardian_stop()
+        self.hotkey.stop()
+        if self.tray:
+            try:
+                self.tray.stop()
+            except Exception:
+                pass
+
+        cleanup = Path(os.environ.get("TEMP", str(Path.home()))) / f"chosem-uninstall-{uuid.uuid4().hex}.cmd"
+        lines = [
+            "@echo off",
+            "ping 127.0.0.1 -n 3 >nul",
+            'sc.exe stop "ChosemHaTochnayotProtection" >nul 2>&1',
+            'sc.exe delete "ChosemHaTochnayotProtection" >nul 2>&1',
+            f'rmdir /s /q "{APPDATA}"',
+        ]
+        if getattr(sys, "frozen", False):
+            lines.append(f'del /f /q "{Path(sys.executable).resolve()}"')
+        lines.append('del /f /q "%~f0"')
+        try:
+            cleanup.write_text("\r\n".join(lines) + "\r\n", encoding="utf-8")
+            subprocess.Popen(
+                ["cmd.exe", "/c", "start", '""', str(cleanup)],
+                creationflags=0x00000008 | 0x00000200,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
+        except OSError as exc:
+            messagebox.showerror(APP_NAME, f"לא ניתן להפעיל את תהליך ההסרה.\n\n{exc}", parent=self.root)
+            return
+
+        self._closing = True
+        self.root.destroy()
+
     def exit_app(self):
         if self._closing:
             return
@@ -1371,29 +1435,27 @@ def set_taskbar_app_id():
 
 
 def main():
-    # The published Windows build starts under a separate guardian process.
-    # The guardian relaunches this UI if Task Manager terminates it unexpectedly.
+    # The same single-file executable starts a background guardian instance.
+    if getattr(sys, "frozen", False) and "--guardian" in sys.argv:
+        import guardian
+        sys.argv = [sys.executable, "--watch", str(Path(sys.executable).resolve())]
+        raise SystemExit(guardian.main())
+
     if getattr(sys, "frozen", False) and "--supervised" not in sys.argv:
-        guardian = program_dir() / "BackgroundSupport.exe"
-        if not guardian.is_file():
-            r = tk.Tk(); r.withdraw()
-            messagebox.showerror(APP_NAME, "קובץ מנגנון ההגנה BackgroundSupport.exe חסר. יש לחלץ מחדש את כל קובצי חבילת התוכנה.")
-            r.destroy()
-            return
         try:
             subprocess.Popen(
-                [str(guardian), "--watch", str(Path(sys.executable).resolve())],
+                [str(Path(sys.executable).resolve()), "--guardian"],
                 cwd=str(program_dir()), stdin=subprocess.DEVNULL,
                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 creationflags=0x00000008 | 0x00000200,
             )
         except OSError as exc:
             r = tk.Tk(); r.withdraw()
-            messagebox.showerror(APP_NAME, f"לא ניתן להפעיל את מנגנון ההגנה הנפרד.\\n\\n{exc}")
+            messagebox.showerror(APP_NAME, f"לא ניתן להפעיל את מנגנון ההגנה.\n\n{exc}")
             r.destroy()
-        return
-    if pystray is None or Image is None:
-        r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
+            return
+
+    r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
     set_taskbar_app_id()
     r=tk.Tk()
     apply_window_icon(r)
