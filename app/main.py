@@ -59,7 +59,6 @@ class MainWindow(QMainWindow):
         nav.addStretch(); version=QLabel("מהדורה חדשה · Windows"); version.setStyleSheet("color:#8292a9;padding:8px"); nav.addWidget(version)
         outer.addWidget(side); outer.addWidget(self.pages,1); self.setCentralWidget(root)
         self.build_dashboard(); self.build_apps(); self.build_settings(); self.go(0)
-        self.refresh=QTimer(self); self.refresh.timeout.connect(self.refresh_apps); self.refresh.start(2500)
         self.start_guardian()
     def panel(self):
         f=QFrame(); f.setObjectName("Panel"); l=QVBoxLayout(f); l.setContentsMargins(18,18,18,18); l.setSpacing(12); return f,l
