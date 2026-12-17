@@ -67,9 +67,9 @@ jobs:
         run: |
           Add-Type -AssemblyName System.IO.Compression.FileSystem
           $stage = "dist\release"
-          $package = Join-Path $stage "ChosemHaTochnayot"
-          New-Item -ItemType Directory -Path $package -Force | Out-Null
-          Copy-Item "dist\ChosemHaTochnayot.exe" $package
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item "dist\ChosemHaTochnayot.exe" $stage
           if (Test-Path "ChosemHaTochnayot.zip") {
             Remove-Item "ChosemHaTochnayot.zip" -Force
           }
@@ -79,7 +79,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ChosemHaTochnayot-Windows
-          path: ChosemHaTochnayot.zip
+          path: dist/release/ChosemHaTochnayot.exe
           if-no-files-found: error
           retention-days: 30
 
