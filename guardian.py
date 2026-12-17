@@ -158,7 +158,11 @@ def _wait_for_child_or_stop(child, stop_event) -> bool:
 
 def _new_locked_windows() -> bool:
     """Detect new hidden windows belonging to locked protected applications."""
-    config = core.load_config()
+    try:
+        config = json.loads(core.CONFIG_FILE.read_text(encoding="utf-8"))
+        if not isinstance(config, dict): return False
+    except (OSError, json.JSONDecodeError):
+        return False
     unlocked = read_unlocked()
     current = read_status()
     previous = getattr(_new_locked_windows, "previous", {})
