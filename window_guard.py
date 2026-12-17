@@ -194,7 +194,10 @@ def signal_guardian_dormant() -> None:
         open_event.restype = wintypes.HANDLE
         handle = open_event(0x0002, False, GUARDIAN_DORMANT_EVENT)
         if handle:
-            kernel32.SetEvent(handle)
+            set_event = kernel32.SetEvent
+            set_event.argtypes = [wintypes.HANDLE]
+            set_event.restype = wintypes.BOOL
+            set_event(handle)
             kernel32.CloseHandle(handle)
     except (AttributeError, OSError):
         pass
@@ -1468,8 +1471,6 @@ class WindowGuard:
             try: self.tray.stop()
             except: pass
         if self.external_enforcement:
-            self.unlocked.clear()
-            write_unlocked(set())
             signal_guardian_dormant()
         else:
             for handles in self.hidden.values():
