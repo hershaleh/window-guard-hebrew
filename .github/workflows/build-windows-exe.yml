@@ -70,11 +70,14 @@ jobs:
       - name: Assemble Hebrew distribution package
         shell: pwsh
         run: |
-          Copy-Item "WindowGuard_Help.html" "dist\"
-          Copy-Item "WindowGuard_Help.pdf" "dist\"
-          Copy-Item "README.md" "dist\"
-          Copy-Item "LICENSE" "dist\"
-          Compress-Archive -Path "dist\*" -DestinationPath "WindowGuard-hebrew.zip" -Force
+          $package = "dist\\WindowGuard-hebrew"
+          New-Item -ItemType Directory -Path $package -Force | Out-Null
+          Copy-Item "dist\\WindowGuard.exe" $package
+          Copy-Item "WindowGuard_Help.html" $package
+          Copy-Item "WindowGuard_Help.pdf" $package
+          Copy-Item "README.md" $package
+          Copy-Item "LICENSE" $package
+          Compress-Archive -Path $package -DestinationPath "WindowGuard-hebrew.zip" -Force
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
