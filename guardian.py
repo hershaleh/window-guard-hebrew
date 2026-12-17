@@ -8,6 +8,7 @@ administrator or a user able to terminate this process.
 from __future__ import annotations
 
 import ctypes
+import json
 import subprocess
 import sys
 import threading
@@ -49,7 +50,10 @@ def enforcement_worker(stop: threading.Event) -> None:
     hidden = read_status()
     last_pids: dict[str, set[int]] = {}
     config = core.load_config()
-    config_stamp = 0.0
+    try:
+        config_stamp = core.CONFIG_FILE.stat().st_mtime
+    except OSError:
+        config_stamp = 0.0
 
     while not stop.wait(core.MONITOR_MS / 1000):
         try:
@@ -58,8 +62,13 @@ def enforcement_worker(stop: threading.Event) -> None:
             except OSError:
                 stamp = 0.0
             if stamp != config_stamp:
-                config = core.load_config()
-                config_stamp = core.CONFIG_FILE.stat().st_mtime if core.CONFIG_FILE.exists() else stamp
+                try:
+                    updated = json.loads(core.CONFIG_FILE.read_text(encoding="utf-8"))
+                    if isinstance(updated, dict):
+                        config = updated
+                except (OSError, json.JSONDecodeError):
+                    pass
+                config_stamp = stamp
 
             if not config.get("pin"):
                 for handles in hidden.values():
@@ -71,6 +80,7 @@ def enforcement_worker(stop: threading.Event) -> None:
 
             procs = core.processes()
             control = read_unlocked()
+            original_control = set(control)
             valid_ids = set()
 
             for app in config.get("protected_apps", []):
@@ -113,7 +123,9 @@ def enforcement_worker(stop: threading.Event) -> None:
                     if core.user32.IsWindow(hwnd):
                         core.show(hwnd)
 
-            write_unlocked(control)
+            control.intersection_update(valid_ids)
+            if control != original_control:
+                write_unlocked(control)
             write_status(hidden)
         except Exception:
             # Keep the enforcement loop alive after transient file/process errors.
