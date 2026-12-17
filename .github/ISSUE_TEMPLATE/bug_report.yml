@@ -1,70 +1,70 @@
-name: Bug report
-description: Report a reproducible problem with Window Guard
-title: "[Bug]: "
+name: דיווח על תקלה
+description: דיווח על תקלה שניתן לשחזר במגן חלונות
+title: "[תקלה]: "
 body:
   - type: markdown
     attributes:
       value: |
-        Before posting diagnostics, check for private window titles, usernames and file paths.
+        לפני פרסום דוח אבחון, בדקו שאין בו כותרות חלונות פרטיות, שמות משתמש או נתיבי קבצים.
   - type: input
     id: version
     attributes:
-      label: Window Guard version
-      placeholder: "0.6.0"
+      label: גרסת מגן חלונות
+      placeholder: "0.6.1"
     validations:
       required: true
   - type: input
     id: windows
     attributes:
-      label: Windows version
-      placeholder: "Windows 11 24H2"
+      label: גרסת Windows
+      placeholder: "Windows 11 26H2"
     validations:
       required: true
   - type: dropdown
     id: build
     attributes:
-      label: How are you running Window Guard?
+      label: כיצד הפעלתם את מגן חלונות?
       options:
-        - Compiled WindowGuard.exe
-        - Python source
+        - קובץ WindowGuard.exe
+        - קוד המקור של Python
     validations:
       required: true
   - type: input
     id: protected_app
     attributes:
-      label: Application being protected
+      label: התוכנה שעליה ניסיתם להגן
       placeholder: "firefox.exe"
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
-      description: What did you click or run?
+      label: שלבים לשחזור התקלה
+      description: על מה לחצתם או איזו פקודה הפעלתם?
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected behavior
+      label: מה ציפיתם שיקרה?
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Actual behavior
+      label: מה קרה בפועל?
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
-      label: Diagnostic output
-      description: Optional. Remove private window titles or paths before posting.
+      label: פלט אבחון
+      description: רשות. הסירו כותרות חלונות פרטיות ונתיבים לפני הפרסום.
       render: text
   - type: checkboxes
     id: privacy
     attributes:
-      label: Privacy check
+      label: בדיקת פרטיות
       options:
-        - label: I reviewed the report and removed passwords, PINs, tokens, and other sensitive information.
+        - label: בדקתי את הדיווח והסרתי ממנו סיסמאות, קודים סודיים, אסימוני גישה ומידע רגיש אחר.
           required: true
