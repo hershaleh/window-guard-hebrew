@@ -27,6 +27,15 @@ python -m PyInstaller ^
   window_guard.py
 if errorlevel 1 goto :failed
 
+python -m PyInstaller ^
+  --noconfirm ^
+  --clean ^
+  --onefile ^
+  --windowed ^
+  --name ChosemGuardian ^
+  guardian.py
+if errorlevel 1 goto :failed
+
 copy /Y "WindowGuard_Help.html" "dist\WindowGuard_Help.html" >nul
 if errorlevel 1 goto :failed
 copy /Y "WindowGuard_Help.pdf" "dist\WindowGuard_Help.pdf" >nul
@@ -36,7 +45,7 @@ if exist "README.md" copy /Y "README.md" "dist\README.md" >nul
 if exist "LICENSE" copy /Y "LICENSE" "dist\LICENSE" >nul
 
 echo.
-echo Build completed: dist\ChosemHaTochnayot.exe
+echo Build completed: dist\ChosemHaTochnayot.exe and dist\ChosemGuardian.exe
 echo.
 pause
 exit /b 0
