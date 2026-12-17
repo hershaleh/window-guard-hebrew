@@ -14,7 +14,7 @@ except ImportError:
     pystray = None
     Image = ImageDraw = None
 
-APP_NAME = "מגן חלונות"
+APP_NAME = "חוסם התוכנות"
 APP_VERSION = "0.6.1"
 CONFIG_VERSION = 5
 PBKDF2_ITERATIONS = 310_000
@@ -34,7 +34,7 @@ GITHUB_ISSUES_URL = GITHUB_REPO_URL + "/issues"
 GITHUB_NEW_ISSUE_URL = GITHUB_REPO_URL + "/issues/new/choose"
 
 if os.name != "nt":
-    raise SystemExit("מגן חלונות פועל רק במערכת Windows.")
+    raise SystemExit("חוסם התוכנות פועל רק במערכת Windows.")
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -459,7 +459,7 @@ def tray_image():
 
 
 def program_dir() -> Path:
-    """Folder containing WindowGuard.exe or window_guard.py."""
+    """Folder containing ChosemHaTochnayot.exe or window_guard.py."""
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent
     return Path(__file__).resolve().parent
@@ -469,7 +469,7 @@ def open_local_document(filename: str, parent=None) -> None:
     if not path.exists():
         messagebox.showerror(
             APP_NAME,
-            f"קובץ העזרה לא נמצא:\n\n{path}\n\nיש לשמור את קובצי העזרה באותה תיקייה שבה נמצא WindowGuard.exe.",
+            f"קובץ העזרה לא נמצא:\n\n{path}\n\nיש לשמור את קובצי העזרה באותה תיקייה שבה נמצא ChosemHaTochnayot.exe.",
             parent=parent,
         )
         return
@@ -565,7 +565,7 @@ class WindowGuard:
         self.root.deiconify()
         existing_pin = self.cfg.get("pin")
         win = new_window(self.root)
-        win.title("כניסה למגן חלונות")
+        win.title("כניסה לחוסם התוכנות")
         win.geometry("440x300" if existing_pin else "460x370")
         win.resizable(False, False)
         win.transient(self.root)
@@ -699,7 +699,7 @@ class WindowGuard:
         tools_menu.add_command(label="פתיחת תיקיית התוכנה", command=self.open_program_folder)
         tools_menu.add_separator()
         tools_menu.add_checkbutton(
-            label="הפעלת מגן חלונות עם Windows",
+            label="הפעלת חוסם התוכנות עם Windows",
             variable=self.startup_var,
             command=self.toggle_startup,
         )
@@ -721,7 +721,7 @@ class WindowGuard:
         help_menu.add_command(label="מדריך עזרה (HTML)", command=self.open_help_html)
         help_menu.add_command(label="מדריך למשתמש בעברית (PDF)", command=self.open_help_pdf)
         help_menu.add_separator()
-        help_menu.add_command(label="אודות מגן חלונות", command=self.about)
+        help_menu.add_command(label="אודות חוסם התוכנות", command=self.about)
         menubar.add_cascade(label="עזרה", menu=help_menu)
         self.root.config(menu=menubar)
         main = ttk.Frame(self.root, padding=16); main.pack(fill="both", expand=True); main.columnconfigure(0,weight=1); main.rowconfigure(3,weight=1)
@@ -742,7 +742,7 @@ class WindowGuard:
         ttk.Button(acts,text="הגדרת קוד סודי / שינוי קוד",command=self.set_pin).pack(side="right")
         ttk.Button(acts,text="נעילת התוכנה שנבחרה",command=self.lock_selected).pack(side="right")
         ttk.Button(acts,text="נעילת הכול כעת",command=self.lock_all).pack(side="right",padx=(0,8))
-        ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="e",pady=(2,8))
+        ttk.Checkbutton(main,text="הפעלת חוסם התוכנות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="e",pady=(2,8))
         ttk.Separator(main).grid(row=6,column=0,sticky="ew",pady=(4,10)); ttk.Label(main,textvariable=self.status,wraplength=840,anchor="e",justify="right").grid(row=7,column=0,sticky="e")
         ttk.Label(main,text="לאחר סגירה מלאה של תוכנה שנפתחה, היא ננעלת אוטומטית לקראת ההפעלה הבאה.",wraplength=840,justify="right").grid(row=8,column=0,sticky="e",pady=(8,0))
 
@@ -779,7 +779,7 @@ class WindowGuard:
         win=new_window(self.root); win.title("בחירת תוכנה פעילה"); win.geometry("1000x570"); win.transient(self.root)
         f=ttk.Frame(win,padding=12); f.pack(fill="both",expand=True); f.rowconfigure(2,weight=1); f.columnconfigure(0,weight=1)
         ttk.Label(f,text="בחירת תוכנה פעילה",font=("Segoe UI",16,"bold")).grid(row=0,column=0,sticky="e")
-        ttk.Label(f,text="בחר את קובץ ההפעלה של התוכנה הפתוחה. מגן חלונות יזכור אותה גם לאחר סגירתה.",justify="right").grid(row=1,column=0,sticky="e",pady=(4,10))
+        ttk.Label(f,text="בחר את קובץ ההפעלה של התוכנה הפתוחה. חוסם התוכנות יזכור אותה גם לאחר סגירתה.",justify="right").grid(row=1,column=0,sticky="e",pady=(4,10))
         tree=ttk.Treeview(f,columns=("title","exe","pid","path"),show="headings"); tree.grid(row=2,column=0,sticky="nsew")
         for c,t,w in (("title","כותרת החלון",320),("exe","קובץ הפעלה",140),("pid","מזהה תהליך",80),("path","נתיב לקובץ",420)):
             tree.heading(c,text=t); tree.column(c,width=w)
@@ -794,9 +794,9 @@ class WindowGuard:
             s=tree.selection()
             if not s: return messagebox.showwarning(APP_NAME,"יש לבחור תוכנה תחילה.",parent=win)
             a=items.get(s[0]); path=a.get("path","") if a else ""
-            if not a or not path: return messagebox.showerror(APP_NAME,"נתיב קובץ ההפעלה אינו זמין. נסה לבחור קובץ EXE או להפעיל את מגן חלונות כמנהל מערכת.",parent=win)
+            if not a or not path: return messagebox.showerror(APP_NAME,"נתיב קובץ ההפעלה אינו זמין. נסה לבחור קובץ EXE או להפעיל את חוסם התוכנות כמנהל מערכת.",parent=win)
             try:
-                if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=win)
+                if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"חוסם התוכנות אינו יכול להגן על עצמו.",parent=win)
             except: pass
             self.add_app(a["name"],path); win.destroy()
         ttk.Button(bottom,text="רענון",command=refill).pack(side="right",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="right")
@@ -806,7 +806,7 @@ class WindowGuard:
         p=filedialog.askopenfilename(title="בחירת תוכנה",filetypes=[("תוכנות Windows","*.exe"),("כל הקבצים","*.*")])
         if not p: return
         try:
-            if norm(p)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=self.root)
+            if norm(p)==own_path(): return messagebox.showerror(APP_NAME,"חוסם התוכנות אינו יכול להגן על עצמו.",parent=self.root)
         except: pass
         self.add_app(Path(p).name,p)
 
@@ -1029,7 +1029,7 @@ class WindowGuard:
             return
         win = new_window(self.root)
         self._settings_win = win
-        win.title("מגן חלונות - הגדרות")
+        win.title("חוסם התוכנות - הגדרות")
         win.geometry("575x465")
         win.minsize(525, 445)
         win.transient(self.root)
@@ -1049,7 +1049,7 @@ class WindowGuard:
         interval_var = tk.StringVar(value=str(opts["monitor_ms"]))
 
         for title, var in (
-            ("הפעלת מגן חלונות עם Windows", start_var),
+            ("הפעלת חוסם התוכנות עם Windows", start_var),
             ("סגירת החלון הראשי תמזער אותו לאזור ההודעות", tray_var),
             ("הפעלה ממוזערת בעת הפעלת Windows", start_hidden_var),
             ("בקשת אישור לפני הסרת תוכנה מהרשימה המוגנת", remove_var),
@@ -1175,12 +1175,12 @@ class WindowGuard:
             text="נעילת תוכנות Windows נבחרות באמצעות קוד סודי. כל תוכנה ננעלת מחדש לאחר סגירתה.",
             wraplength=490, justify="center",
         ).pack(pady=(0, 13))
-        ttk.Label(frame, text="גרסה עברית: hershaleh | מבוסס על Window Guard מאת Giorgos Xanthopoulos", font=("Segoe UI", 10, "bold")).pack()
+        ttk.Label(frame, text="חוסם התוכנות | מבוסס על Window Guard המקורי מאת Giorgos Xanthopoulos", font=("Segoe UI", 10, "bold")).pack()
         ttk.Label(frame, text="רישיון MIT").pack(pady=(5, 0))
         ttk.Label(frame, text="github.com/hershaleh/window-guard-hebrew").pack(pady=(5, 0))
         ttk.Label(
             frame,
-            text="מגן חלונות מסתיר חלונות של תוכנות. הוא אינו תחליף לאבטחת חשבון Windows.",
+            text="חוסם התוכנות מסתיר חלונות של תוכנות. הוא אינו תחליף לאבטחת חשבון Windows.",
             wraplength=490, justify="center",
         ).pack(pady=(14, 12))
         row = ttk.Frame(frame)
@@ -1227,7 +1227,7 @@ class WindowGuard:
             report = self.make_diagnostics_report()
         destination = filedialog.asksaveasfilename(
             parent=self.root,
-            title="ייצוא דוח אבחון של מגן חלונות",
+            title="ייצוא דוח אבחון של חוסם התוכנות",
             defaultextension=".txt",
             initialfile=f"WindowGuard_Diagnostics_v{APP_VERSION}.txt",
             filetypes=[("קובצי טקסט", "*.txt"), ("כל הקבצים", "*.*")],
@@ -1266,7 +1266,7 @@ class WindowGuard:
 
     def start_tray(self):
         if pystray is None: return
-        menu=pystray.Menu(pystray.MenuItem("הצגת מגן חלונות",lambda i,x:self.root.after(0,self.show_main),default=True),pystray.MenuItem("נעילת הכול כעת",lambda i,x:self.root.after(0,self.lock_all)),pystray.Menu.SEPARATOR,pystray.MenuItem("יציאה",lambda i,x:self.root.after(0,self.exit_app)))
+        menu=pystray.Menu(pystray.MenuItem("הצגת חוסם התוכנות",lambda i,x:self.root.after(0,self.show_main),default=True),pystray.MenuItem("נעילת הכול כעת",lambda i,x:self.root.after(0,self.lock_all)),pystray.Menu.SEPARATOR,pystray.MenuItem("יציאה",lambda i,x:self.root.after(0,self.exit_app)))
         self.tray=pystray.Icon("WindowGuard",tray_image(),APP_NAME,menu); threading.Thread(target=self.tray.run,daemon=True).start()
 
     def show_main(self): self.root.deiconify(); self.root.lift()
