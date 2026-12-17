@@ -26,6 +26,7 @@ kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStop"
 DORMANT_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianDormant"
 SHOW_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianShow"
+PROMPT_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianPrompt"
 MUTEX_NAME = "Local\\ChosemHaTochnayotGuardianMutex"
 WAIT_OBJECT_0 = 0
 INFINITE = 0xFFFFFFFF
@@ -49,7 +50,7 @@ kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
 kernel32.WaitForSingleObject.restype = wintypes.DWORD
 
 
-def enforcement_worker(stop: threading.Event) -> None:
+def enforcement_worker(stop: threading.Event, prompt_event=None) -> None:
     """Hide protected windows independently of the management UI."""
     hidden = read_status()
     last_pids: dict[str, set[int]] = {}
@@ -118,6 +119,8 @@ def enforcement_worker(stop: threading.Event) -> None:
                 else:
                     handles = hidden.setdefault(aid, set())
                     for hwnd in windows:
+                        if core.user32.IsWindowVisible(hwnd) and prompt_event:
+                            kernel32.SetEvent(prompt_event)
                         if core.hide(hwnd):
                             handles.add(hwnd)
                     handles.intersection_update(
@@ -204,19 +207,22 @@ def main() -> int:
     stop_event = kernel32.CreateEventW(None, True, False, EVENT_NAME)
     dormant_event = kernel32.CreateEventW(None, True, False, DORMANT_EVENT_NAME)
     show_event = kernel32.CreateEventW(None, True, False, SHOW_EVENT_NAME)
-    if not stop_event or not dormant_event or not show_event:
+    prompt_event = kernel32.CreateEventW(None, True, False, PROMPT_EVENT_NAME)
+    if not stop_event or not dormant_event or not show_event or not prompt_event:
         if stop_event: kernel32.CloseHandle(stop_event)
         if dormant_event: kernel32.CloseHandle(dormant_event)
         if show_event: kernel32.CloseHandle(show_event)
+        if prompt_event: kernel32.CloseHandle(prompt_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 4
     kernel32.ResetEvent(stop_event)
     kernel32.ResetEvent(dormant_event)
     kernel32.ResetEvent(show_event)
+    kernel32.ResetEvent(prompt_event)
 
     enforcement_stop = threading.Event()
-    worker = threading.Thread(target=enforcement_worker, args=(enforcement_stop,),
+    worker = threading.Thread(target=enforcement_worker, args=(enforcement_stop, prompt_event),
                               name="BackgroundSupport-Enforcement", daemon=True)
     worker.start()
 
@@ -268,6 +274,7 @@ def main() -> int:
         while kernel32.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
             if kernel32.WaitForSingleObject(show_event, 0) == WAIT_OBJECT_0:
                 kernel32.ResetEvent(show_event)
+                kernel32.ResetEvent(prompt_event)
                 try:
                     manager = subprocess.Popen([app_path, "--supervised"], cwd=str(Path(app_path).parent))
                 except OSError:
@@ -293,7 +300,9 @@ def main() -> int:
                     }
                 continue
 
-            if _new_locked_windows():
+            prompt_requested = kernel32.WaitForSingleObject(prompt_event, 0) == WAIT_OBJECT_0
+            if prompt_requested or _new_locked_windows():
+                kernel32.ResetEvent(prompt_event)
                 try:
                     prompt = subprocess.Popen([app_path, "--supervised", "--protected-prompt"],
                                               cwd=str(Path(app_path).parent))
@@ -316,6 +325,7 @@ def main() -> int:
             for hwnd in handles:
                 if core.user32.IsWindow(hwnd): core.show(hwnd)
         write_status({})
+        kernel32.CloseHandle(prompt_event)
         kernel32.CloseHandle(show_event)
         kernel32.CloseHandle(dormant_event)
         kernel32.CloseHandle(stop_event)
