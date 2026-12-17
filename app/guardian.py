@@ -42,6 +42,7 @@ def run() -> int:
     if runtime.get("unlocked"):
         runtime["unlocked"] = []; save_runtime(runtime)
     prompted_apps: set[str] = set()
+    tracked_targets: dict[str, str] = {}
     try:
         while kernel.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
             try:
@@ -52,6 +53,12 @@ def run() -> int:
                     if not app_id or not target_path: continue
                     configured_ids.add(app_id)
                     target = os.path.normcase(os.path.abspath(target_path))
+                    previous_target = tracked_targets.get(app_id)
+                    if previous_target and previous_target != target:
+                        for pid, path in processes:
+                            if path == previous_target: set_process_windows(pid, True)
+                        prompted_apps.discard(app_id)
+                    tracked_targets[app_id] = target
                     pids = {pid for pid, path in processes if path == target}
                     if not pids:
                         prompted_apps.discard(app_id)
@@ -69,11 +76,26 @@ def run() -> int:
                         command = ([sys.executable, "--prompt", app_id] if getattr(sys, "frozen", False)
                                    else [sys.executable, "-m", "app.main", "--prompt", app_id])
                         try: subprocess.Popen(command, close_fds=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-                        except OSError: pass  # Fail closed: keep the process window hidden.
+                        except OSError:
+                            prompted_apps.discard(app_id)  # Retry while the app remains locked.
+                for stale in set(tracked_targets) - configured_ids:
+                    old_target = tracked_targets.pop(stale)
+                    prompted_apps.discard(stale)
+                    for pid, path in processes:
+                        if path == old_target: set_process_windows(pid, True)
+                    if stale in unlocked:
+                        unlocked.discard(stale); runtime["unlocked"] = sorted(unlocked); save_runtime(runtime)
                 prompted_apps.intersection_update(configured_ids)
                 time.sleep(0.30)
             except (OSError, RuntimeError, ValueError, KeyError): time.sleep(1.0)
     finally:
+        # Never leave a process hidden after the Guardian is stopped.
+        try:
+            targets = set(tracked_targets.values())
+            for pid, path in running_processes():
+                if path in targets: set_process_windows(pid, True)
+        except (OSError, RuntimeError):
+            pass
         kernel.CloseHandle(stop_event); kernel.ReleaseMutex(mutex); kernel.CloseHandle(mutex)
     return 0
 

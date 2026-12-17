@@ -178,7 +178,7 @@ def main():
     config=load_config()
     if not config.get("pin"):
         first=PinDialog("יצירת קוד מנהל")
-        first.setWindowFlag(Qt.WindowStaysOnTopHint,True)
+        first.setWindowFlags(Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint)
         if first.exec()!=QDialog.Accepted:return 1
         try: config["pin"]=hash_pin(first.value())
         except ValueError:
@@ -188,7 +188,7 @@ def main():
         authenticated=False
         for attempt in range(3):
             login=PinDialog("אימות מנהל")
-            login.setWindowFlag(Qt.WindowStaysOnTopHint,True)
+            login.setWindowFlags(Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint)
             if login.exec()!=QDialog.Accepted:return 1
             if verify_pin(login.value(),config["pin"]): authenticated=True; break
             QMessageBox.warning(None,"קוד שגוי",f"קוד שגוי. נותרו {2-attempt} ניסיונות.")
