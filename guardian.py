@@ -166,6 +166,7 @@ def _new_locked_windows() -> bool:
     unlocked = read_unlocked()
     current = read_status()
     previous = getattr(_new_locked_windows, "previous", {})
+    previous_pids = getattr(_new_locked_windows, "previous_pids", {})
     triggered = False
     valid = set()
     for app in config.get("protected_apps", []):
@@ -174,12 +175,17 @@ def _new_locked_windows() -> bool:
         valid.add(aid)
         handles = set(current.get(aid, set()))
         old = set(previous.get(aid, set()))
-        if aid not in unlocked and handles - old:
+        pids = set(core.target_pids(app))
+        old_pids = set(previous_pids.get(aid, set()))
+        if aid not in unlocked and ((handles - old) or (pids - old_pids)):
             triggered = True
         previous[aid] = handles
+        previous_pids[aid] = pids
     for aid in set(previous) - valid:
         previous.pop(aid, None)
+        previous_pids.pop(aid, None)
     _new_locked_windows.previous = previous
+    _new_locked_windows.previous_pids = previous_pids
     return triggered
 
 
@@ -244,6 +250,10 @@ def main() -> int:
         # No manager window or tray icon. Show only a temporary PIN dialog
         # when a new protected window is detected.
         _new_locked_windows.previous = read_status()
+        _new_locked_windows.previous_pids = {
+            str(app.get("id", "")): set(core.target_pids(app))
+            for app in core.load_config().get("protected_apps", [])
+        }
         while kernel32.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
             if _new_locked_windows():
                 try:
@@ -254,7 +264,11 @@ def main() -> int:
                     continue
                 if _wait_for_child_or_stop(prompt, stop_event): return 0
                 _new_locked_windows.previous = read_status()
-            elif kernel32.WaitForSingleObject(stop_event, 250) == WAIT_OBJECT_0:
+                _new_locked_windows.previous_pids = {
+                    str(app.get("id", "")): set(core.target_pids(app))
+                    for app in core.load_config().get("protected_apps", [])
+                }
+            elif kernel32.WaitForSingleObject(stop_event, 150) == WAIT_OBJECT_0:
                 return 0
         return 0
     finally:
