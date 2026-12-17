@@ -1,30 +1,37 @@
-# Roadmap
+# מפת דרכים
 
-There are no fixed dates for future versions.
+אין תאריכים קבועים לגרסאות עתידיות.
 
-## Released
+## גרסאות שפורסמו
 
-### v0.6.0
+### גרסה 0.6.1-he
 
-- New icon for the EXE, application windows and system tray.
-- Settings for Windows startup, tray behavior and monitoring.
-- Optional **Ctrl+Shift+L** shortcut for Lock All.
-- Export Diagnostics to a text file.
-- **Check for Updates** link to GitHub Releases.
-- Updated Help manuals and Windows build script.
+- ממשק משתמש בעברית והתאמות ראשוניות לכתיבה מימין לשמאל.
+- תרגום מדריך העזרה ב-HTML.
+- עדכון קישורים למאגר העברי.
+- תרגום הודעות, תפריטים, הגדרות ואבחון.
 
-### v0.5.0
+### גרסה 0.6.0
 
-- PIN locking for multiple applications.
-- Automatic relocking after an application fully closes.
-- System tray, Help files and GitHub links.
+- סמל חדש לקובץ EXE, לחלונות התוכנה ולאזור ההודעות.
+- הגדרות להפעלה עם Windows, להתנהגות אזור ההודעות ולתדירות הבדיקה.
+- קיצור מקשים אופציונלי Ctrl+Shift+L לנעילת כל התוכנות.
+- ייצוא דוח אבחון לקובץ טקסט.
+- קישור לבדיקת עדכונים בעמוד הגרסאות ב-GitHub.
+- עדכון מדריכי העזרה וסקריפט הבנייה ל-Windows.
 
-## Possible next improvements
+### גרסה 0.5.0
 
-- Test on more Windows 10 and Windows 11 systems.
-- Improve detection of portable and elevated applications.
-- Reduce the brief window flash when a protected program opens, where possible.
-- Improve recovery from crashes or unexpected exits.
-- Fix bugs reported by users.
+- הגנה על כמה תוכנות באמצעות קוד סודי אחד.
+- נעילה מחדש אוטומטית לאחר סגירה מלאה של תוכנה.
+- תמיכה באזור ההודעות, קובצי עזרה וקישורי GitHub.
 
-Window Guard is a privacy tool, not a replacement for Windows account security.
+## שיפורים אפשריים בהמשך
+
+- בדיקות על מערכות נוספות של Windows 10 ו-Windows 11.
+- שיפור זיהוי תוכנות ניידות ותוכנות הפועלות בהרשאות מוגברות.
+- צמצום הופעת החלון לרגע לפני הסתרתו, ככל שניתן.
+- שיפור ההתאוששות מקריסה או מסגירה בלתי צפויה.
+- תיקון תקלות שידווחו על ידי משתמשים.
+
+מגן חלונות הוא כלי פרטיות ונוחות, ולא תחליף לאבטחת חשבון Windows.
