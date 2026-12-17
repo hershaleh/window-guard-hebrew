@@ -7,6 +7,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from runtime_state import read_status, read_unlocked, write_unlocked
+
 try:
     import pystray
     from PIL import Image, ImageDraw
@@ -511,10 +513,12 @@ class WindowGuard:
     def __init__(self, root: tk.Tk, start_hidden=False):
         self.root = root
         self.cfg = load_config()
-        self.unlocked: set[str] = set()
+        self.unlocked: set[str] = read_unlocked()
         self.dismissed: set[str] = set()
         self.last_pids: dict[str, set[int]] = {}
-        self.hidden: dict[str, set[int]] = {}
+        self.hidden: dict[str, set[int]] = read_status()
+        self.last_status_windows: dict[str, set[int]] = {}
+        self.external_enforcement = bool(getattr(sys, "frozen", False) and "--supervised" in sys.argv)
         self.queue: list[str] = []
         self.current: str | None = None
         self.lock_win = self.pin_entry = self.unlock_btn = None
@@ -934,13 +938,21 @@ class WindowGuard:
         self.status.set("הקוד הסודי נשמר.")
         messagebox.showinfo(APP_NAME, "הקוד הסודי נשמר בהצלחה.", parent=self.root)
 
-    def lock_one(self,a,prompt=True):
-        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"יש להגדיר קוד סודי תחילה.",parent=self.root)
-        aid=str(a["id"]); self.unlocked.discard(aid); h=self.hidden.setdefault(aid,set()); procs=processes()
-        for hwnd in app_windows(a,True,procs):
-            if hide(hwnd): h.add(hwnd)
-        if h and prompt: self.enqueue(aid)
-        self.status.set(f"התוכנה {a['name']} נעולה."); self.refresh()
+    def lock_one(self, a, prompt=True):
+        if not self.cfg.get("pin"):
+            return messagebox.showerror(APP_NAME, "יש להגדיר קוד סודי תחילה.", parent=self.root)
+        aid = str(a["id"])
+        self.unlocked.discard(aid)
+        write_unlocked(self.unlocked)
+        if not self.external_enforcement:
+            handles = self.hidden.setdefault(aid, set())
+            for hwnd in app_windows(a, True):
+                if hide(hwnd):
+                    handles.add(hwnd)
+        if prompt and target_pids(a):
+            self.enqueue(aid)
+        self.status.set(f"התוכנה {a['name']} נעולה.")
+        self.refresh()
 
     def lock_selected(self):
         a=self.selected_app()
@@ -948,14 +960,23 @@ class WindowGuard:
         self.lock_one(a)
 
     def lock_all(self):
-        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"יש להגדיר קוד סודי תחילה.",parent=self.root)
-        self.unlocked.clear(); procs=processes()
-        for a in self.apps():
-            aid=str(a["id"]); h=self.hidden.setdefault(aid,set())
-            for hwnd in app_windows(a,True,procs):
-                if hide(hwnd): h.add(hwnd)
-            if h: self.enqueue(aid,False)
-        self.show_next(); self.status.set("כל התוכנות המוגנות נעולות."); self.refresh()
+        if not self.cfg.get("pin"):
+            return messagebox.showerror(APP_NAME, "יש להגדיר קוד סודי תחילה.", parent=self.root)
+        self.unlocked.clear()
+        write_unlocked(self.unlocked)
+        procs = processes()
+        for app in self.apps():
+            aid = str(app["id"])
+            if not self.external_enforcement:
+                handles = self.hidden.setdefault(aid, set())
+                for hwnd in app_windows(app, True, procs):
+                    if hide(hwnd):
+                        handles.add(hwnd)
+            if target_pids(app, procs):
+                self.enqueue(aid, False)
+        self.show_next()
+        self.status.set("כל התוכנות המוגנות נעולות.")
+        self.refresh()
 
     def enqueue(self,aid,show_now=True):
         if aid in self.unlocked or aid==self.current: return
@@ -1001,13 +1022,21 @@ class WindowGuard:
         self.pin_entry.configure(state="disabled"); self.unlock_btn.configure(state="disabled"); self.lock_text.set(f"ניסיונות רבים מדי. אפשר לנסות שוב בעוד {remain+1} שניות."); self.root.after(250,self.cooldown_tick)
 
     def unlock_current(self):
-        aid=self.current; a=self.by_id(aid)
-        if not a: return self.finish_prompt()
-        first=None
-        for hwnd in list(self.hidden.get(aid,set())):
-            if show(hwnd) and first is None: first=hwnd
-        self.hidden[aid]=set(); self.unlocked.add(aid); self.status.set(f"התוכנה {a['name']} פתוחה עד לסיום ההפעלה הנוכחית."); self.finish_prompt(); self.refresh()
-        if first and user32.IsWindow(first): user32.SetForegroundWindow(first)
+        aid = self.current
+        app = self.by_id(aid)
+        if not app:
+            return self.finish_prompt()
+        self.unlocked.add(aid)
+        write_unlocked(self.unlocked)
+        handles = set(self.hidden.get(aid, set()))
+        self.hidden[aid] = set()
+        self.status.set(f"התוכנה {app['name']} פתוחה עד לסיום ההפעלה הנוכחית.")
+        self.finish_prompt()
+        self.refresh()
+        if not self.external_enforcement:
+            first = next((hwnd for hwnd in handles if show(hwnd)), None)
+            if first and user32.IsWindow(first):
+                user32.SetForegroundWindow(first)
 
     def finish_prompt(self):
         if self.lock_win and self.lock_win.winfo_exists(): self.lock_win.attributes("-topmost",False); self.lock_win.destroy()
@@ -1016,36 +1045,51 @@ class WindowGuard:
     def monitor(self):
         if self._closing:
             return
-        # Until a PIN is configured, do not hide windows with no way to unlock them.
         if not self.cfg.get("pin"):
             self.root.after(self.settings()["monitor_ms"], self.monitor)
             return
-        procs=processes(); changed=False
-        for a in self.apps():
-            aid=str(a["id"]); now=target_pids(a,procs); before=self.last_pids.get(aid,set())
+
+        procs = processes()
+        changed = False
+        if self.external_enforcement:
+            self.unlocked = read_unlocked()
+            status = read_status()
+        else:
+            status = self.hidden
+
+        for app in self.apps():
+            aid = str(app["id"])
+            now = target_pids(app, procs)
+            before = self.last_pids.get(aid, set())
             if aid in self.unlocked and before and not now:
-                self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"התוכנה {a['name']} נסגרה וננעלה מחדש אוטומטית."); changed=True
-            self.last_pids[aid]=set(now)
-            all_windows = app_windows(a, False, procs)
-            visible = app_windows(a, True, procs)
-            # Recover windows hidden by a previous UI process before it was terminated.
-            # Dismissing the prompt suppresses only those already-hidden windows.
-            if aid in self.dismissed and visible:
-                self.dismissed.discard(aid)
+                self.unlocked.discard(aid)
+                write_unlocked(self.unlocked)
+                self.status.set(f"התוכנה {app['name']} נסגרה וננעלה מחדש אוטומטית.")
+                changed = True
+            self.last_pids[aid] = set(now)
+
+            if self.external_enforcement:
+                handles = set(status.get(aid, set()))
+                newly_hidden = handles - self.last_status_windows.get(aid, set())
+                if aid in self.dismissed and newly_hidden:
+                    self.dismissed.discard(aid)
+                self.last_status_windows[aid] = handles
+                self.hidden[aid] = handles
+            else:
+                handles = self.hidden.setdefault(aid, set())
+                for hwnd in app_windows(app, False, procs):
+                    if hide(hwnd):
+                        handles.add(hwnd)
+                handles.difference_update({hwnd for hwnd in handles if not user32.IsWindow(hwnd)})
+
             if not now:
                 self.dismissed.discard(aid)
-            if not now and aid in self.hidden:
-                self.hidden[aid] = {h for h in self.hidden[aid] if user32.IsWindow(h)}
-                if self.current == aid and not self.hidden[aid]:
+                self.hidden[aid] = set()
+                if self.current == aid:
                     self.finish_prompt()
-            if aid not in self.unlocked and now:
-                h=self.hidden.setdefault(aid,set())
-                for hwnd in all_windows:
-                    if hide(hwnd): h.add(hwnd)
-                h.difference_update({x for x in h if not user32.IsWindow(x)})
-                if h: self.enqueue(aid)
-        if changed: self.refresh()
-        # Avoid rebuilding the Treeview on every monitoring tick.
+            elif aid not in self.unlocked and self.hidden.get(aid):
+                self.enqueue(aid)
+
         if changed or time.monotonic() - self._last_refresh > 1.0:
             self.refresh()
             self._last_refresh = time.monotonic()
