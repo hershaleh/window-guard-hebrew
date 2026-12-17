@@ -21,7 +21,7 @@
 ## הפעלה
 
 ### קובץ EXE מוכן
-אפשר להוריד גרסה שפורסמה בעמוד [Releases](https://github.com/hershaleh/window-guard-hebrew/releases). להפעלת קובץ EXE עצמאי אין צורך להתקין Python.
+נכון לעכשיו עדיין לא פורסם קובץ EXE מוכן במאגר. לאחר פרסום גרסה יהיה אפשר להוריד אותה מעמוד [Releases](https://github.com/hershaleh/window-guard-hebrew/releases). להפעלת קובץ EXE עצמאי לא יהיה צורך להתקין Python.
 
 ### הפעלה מקוד המקור
 נדרשים Windows 10 או 11 ו-Python 3.10 ומעלה.
