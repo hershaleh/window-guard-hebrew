@@ -511,6 +511,11 @@ class WindowGuard:
         self.events = queue.Queue()
         self.hotkey = LockHotkey(self.events)
 
+        if not self.authenticate_startup():
+            self._closing = True
+            self.root.destroy()
+            return
+
         self.build_ui()
         self.refresh()
         self.root.protocol("WM_DELETE_WINDOW", self.on_main_close)
@@ -554,6 +559,115 @@ class WindowGuard:
 
     def apps(self): return self.cfg.get("protected_apps", [])
     def by_id(self, aid): return next((a for a in self.apps() if a.get("id") == aid), None)
+
+    def authenticate_startup(self):
+        """Require authentication before exposing any management controls."""
+        self.root.withdraw()
+        existing_pin = self.cfg.get("pin")
+        win = new_window(self.root)
+        win.title("כניסה למגן חלונות")
+        win.geometry("440x300" if existing_pin else "460x370")
+        win.resizable(False, False)
+        win.transient(self.root)
+        win.protocol("WM_DELETE_WINDOW", win.destroy)
+
+        frame = ttk.Frame(win, padding=24)
+        frame.pack(fill="both", expand=True)
+        ttk.Label(frame, text=APP_NAME, font=("Segoe UI", 19, "bold")).pack(pady=(0, 8))
+        if existing_pin:
+            ttk.Label(frame, text="יש להזין קוד סודי כדי להיכנס לתוכנה.", justify="center").pack(pady=(0, 14))
+        else:
+            ttk.Label(
+                frame,
+                text="עדיין לא הוגדר קוד סודי. כדי להגן על רשימת התוכנות וההגדרות, יש ליצור קוד לפני הכניסה.",
+                wraplength=400, justify="center",
+            ).pack(pady=(0, 14))
+
+        ttk.Label(frame, text="קוד סודי:", anchor="e").pack(fill="x")
+        pin_entry = ttk.Entry(frame, show="*", justify="left", exportselection=False, font=("Segoe UI", 13))
+        pin_entry.pack(fill="x", pady=(4, 10))
+        confirm_entry = None
+        if not existing_pin:
+            ttk.Label(frame, text="אימות הקוד:", anchor="e").pack(fill="x")
+            confirm_entry = ttk.Entry(frame, show="*", justify="left", exportselection=False, font=("Segoe UI", 13))
+            confirm_entry.pack(fill="x", pady=(4, 8))
+
+        visible = tk.BooleanVar(value=False)
+        def toggle_visibility():
+            mask = "" if visible.get() else "*"
+            pin_entry.configure(show=mask)
+            if confirm_entry is not None:
+                confirm_entry.configure(show=mask)
+        ttk.Checkbutton(frame, text="הצגת הקוד", variable=visible, command=toggle_visibility).pack(anchor="e")
+
+        message = tk.StringVar(value="")
+        ttk.Label(frame, textvariable=message, foreground="#b00020", wraplength=400, justify="center").pack(pady=(8, 4))
+        buttons = ttk.Frame(frame)
+        buttons.pack(side="bottom", fill="x", pady=(12, 0))
+        accepted = {"value": False}
+        attempts = {"count": 0}
+        cooldown = {"until": 0.0}
+
+        def submit(event=None):
+            if existing_pin:
+                remain = int(cooldown["until"] - time.time())
+                if remain > 0:
+                    message.set(f"ניסיונות רבים מדי. אפשר לנסות שוב בעוד {remain + 1} שניות.")
+                    return
+                entered = normalize_pin(pin_entry.get())
+                pin_entry.delete(0, "end")
+                if check_pin(entered, existing_pin):
+                    accepted["value"] = True
+                    win.destroy()
+                    return
+                attempts["count"] += 1
+                if attempts["count"] >= FAILED_LIMIT:
+                    attempts["count"] = 0
+                    cooldown["until"] = time.time() + COOLDOWN_SECONDS
+                    pin_entry.configure(state="disabled")
+                    login_btn.configure(state="disabled")
+                    def tick():
+                        remain = int(cooldown["until"] - time.time())
+                        if remain <= 0:
+                            pin_entry.configure(state="normal")
+                            login_btn.configure(state="normal")
+                            message.set("אפשר לנסות שוב.")
+                            pin_entry.focus_force()
+                        else:
+                            message.set(f"ניסיונות רבים מדי. אפשר לנסות שוב בעוד {remain + 1} שניות.")
+                            win.after(250, tick)
+                    tick()
+                else:
+                    message.set(f"קוד שגוי. נותרו {FAILED_LIMIT - attempts['count']} ניסיונות לפני השהיה.")
+                    pin_entry.focus_force()
+            else:
+                pin = normalize_pin(pin_entry.get())
+                again = normalize_pin(confirm_entry.get())
+                if not 4 <= len(pin) <= 64 or any(ord(ch) < 32 for ch in pin):
+                    message.set("הקוד חייב להכיל 4 עד 64 תווים, ללא תווי בקרה.")
+                    pin_entry.focus_force()
+                    return
+                if pin != again:
+                    message.set("הקודים אינם תואמים. בדוק את שני השדות.")
+                    confirm_entry.focus_force()
+                    return
+                self.cfg["pin"] = make_pin(pin)
+                save_config(self.cfg)
+                accepted["value"] = True
+                win.destroy()
+
+        login_btn = ttk.Button(buttons, text="כניסה" if existing_pin else "שמירת הקוד וכניסה", command=submit)
+        login_btn.pack(side="right", padx=4)
+        ttk.Button(buttons, text="יציאה", command=win.destroy).pack(side="right", padx=4)
+        pin_entry.bind("<Return>", lambda event: confirm_entry.focus_set() if confirm_entry is not None else submit())
+        if confirm_entry is not None:
+            confirm_entry.bind("<Return>", submit)
+        win.grab_set()
+        pin_entry.focus_force()
+        self.root.wait_window(win)
+        if accepted["value"]:
+            self.root.deiconify()
+        return accepted["value"]
 
     def build_ui(self):
         self.root.title(f"{APP_NAME} {APP_VERSION}"); self.root.geometry("900x560"); self.root.minsize(800,500)
