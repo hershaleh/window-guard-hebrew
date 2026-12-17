@@ -1,2 +1,2 @@
 -r requirements.txt
-pyinstaller
+pyinstaller>=6.11,<7
