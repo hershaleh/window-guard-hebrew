@@ -39,7 +39,7 @@ jobs:
           python -m pip install -r requirements-build.txt
 
       - name: Check Python syntax
-        run: python -m py_compile window_guard.py
+        run: python -m py_compile window_guard.py guardian.py
 
       - name: Generate Hebrew PDF guide
         run: python generate_hebrew_pdf.py
