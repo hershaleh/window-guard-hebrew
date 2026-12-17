@@ -1,13 +1,13 @@
-## What changed?
+## מה השתנה?
 
-Explain the change briefly.
+תארו בקצרה את השינוי.
 
-## Testing
+## בדיקות
 
-- [ ] Tested on Windows
-- [ ] Existing app locking and unlocking still work
-- [ ] Updated the docs if behavior changed
+- [ ] בדקתי את השינוי ב-Windows.
+- [ ] בדקתי שנעילה ופתיחה של תוכנות עדיין פועלות.
+- [ ] עדכנתי את התיעוד אם ההתנהגות השתנתה.
 
-## Notes
+## הערות
 
-Window Guard is a privacy tool, not tamper-proof Windows security.
+מגן חלונות הוא כלי פרטיות, ולא מנגנון אבטחה שאי אפשר לעקוף.
