@@ -25,6 +25,7 @@ from runtime_state import read_status, read_unlocked, write_status, write_unlock
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStop"
 DORMANT_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianDormant"
+SHOW_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianShow"
 MUTEX_NAME = "Local\\ChosemHaTochnayotGuardianMutex"
 WAIT_OBJECT_0 = 0
 INFINITE = 0xFFFFFFFF
@@ -202,14 +203,17 @@ def main() -> int:
 
     stop_event = kernel32.CreateEventW(None, True, False, EVENT_NAME)
     dormant_event = kernel32.CreateEventW(None, True, False, DORMANT_EVENT_NAME)
-    if not stop_event or not dormant_event:
+    show_event = kernel32.CreateEventW(None, True, False, SHOW_EVENT_NAME)
+    if not stop_event or not dormant_event or not show_event:
         if stop_event: kernel32.CloseHandle(stop_event)
         if dormant_event: kernel32.CloseHandle(dormant_event)
+        if show_event: kernel32.CloseHandle(show_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 4
     kernel32.ResetEvent(stop_event)
     kernel32.ResetEvent(dormant_event)
+    kernel32.ResetEvent(show_event)
 
     enforcement_stop = threading.Event()
     worker = threading.Thread(target=enforcement_worker, args=(enforcement_stop,),
@@ -225,8 +229,15 @@ def main() -> int:
                 if kernel32.WaitForSingleObject(stop_event, 5000) == WAIT_OBJECT_0: return 0
                 continue
 
-            handles = (wintypes.HANDLE * 3)(stop_event, wintypes.HANDLE(int(child._handle)), dormant_event)
-            result = kernel32.WaitForMultipleObjects(3, handles, False, INFINITE)
+            handles = (wintypes.HANDLE * 4)(
+                stop_event, wintypes.HANDLE(int(child._handle)), dormant_event, show_event
+            )
+            while True:
+                result = kernel32.WaitForMultipleObjects(4, handles, False, INFINITE)
+                if result == WAIT_OBJECT_0 + 3:
+                    kernel32.ResetEvent(show_event)
+                    continue
+                break
             if result == WAIT_OBJECT_0:
                 try: child.wait(timeout=3)
                 except subprocess.TimeoutExpired: child.terminate()
@@ -255,6 +266,28 @@ def main() -> int:
             for app in core.load_config().get("protected_apps", [])
         }
         while kernel32.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
+            if kernel32.WaitForSingleObject(show_event, 0) == WAIT_OBJECT_0:
+                kernel32.ResetEvent(show_event)
+                try:
+                    manager = subprocess.Popen([app_path, "--supervised"], cwd=str(Path(app_path).parent))
+                except OSError:
+                    continue
+                manager_handles = (wintypes.HANDLE * 3)(stop_event, wintypes.HANDLE(int(manager._handle)), dormant_event)
+                manager_result = kernel32.WaitForMultipleObjects(3, manager_handles, False, INFINITE)
+                if manager_result == WAIT_OBJECT_0:
+                    try: manager.wait(timeout=3)
+                    except subprocess.TimeoutExpired: manager.terminate()
+                    return 0
+                manager.wait()
+                if kernel32.WaitForSingleObject(dormant_event, 0) == WAIT_OBJECT_0:
+                    kernel32.ResetEvent(dormant_event)
+                    _new_locked_windows.previous = read_status()
+                    _new_locked_windows.previous_pids = {
+                        str(app.get("id", "")): set(core.target_pids(app))
+                        for app in core.load_config().get("protected_apps", [])
+                    }
+                continue
+
             if _new_locked_windows():
                 try:
                     prompt = subprocess.Popen([app_path, "--supervised", "--protected-prompt"],
@@ -278,6 +311,7 @@ def main() -> int:
             for hwnd in handles:
                 if core.user32.IsWindow(hwnd): core.show(hwnd)
         write_status({})
+        kernel32.CloseHandle(show_event)
         kernel32.CloseHandle(dormant_event)
         kernel32.CloseHandle(stop_event)
         kernel32.ReleaseMutex(mutex)
