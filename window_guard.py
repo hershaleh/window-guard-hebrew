@@ -1059,7 +1059,8 @@ class WindowGuard:
         self.hidden[aid] = set()
         self.status.set(f"התוכנה {app['name']} פתוחה עד לסיום ההפעלה הנוכחית.")
         self.finish_prompt()
-        self.refresh()
+        if not self.background_prompt_only:
+            self.refresh()
         if not self.external_enforcement:
             first = next((hwnd for hwnd in handles if show(hwnd)), None)
             if first and user32.IsWindow(first):
@@ -1118,10 +1119,12 @@ class WindowGuard:
                 self.hidden[aid] = set()
                 if self.current == aid:
                     self.finish_prompt()
+                    if self.background_prompt_only:
+                        return
             elif aid not in self.unlocked and self.hidden.get(aid):
                 self.enqueue(aid)
 
-        if changed or time.monotonic() - self._last_refresh > 1.0:
+        if not self.background_prompt_only and (changed or time.monotonic() - self._last_refresh > 1.0):
             self.refresh()
             self._last_refresh = time.monotonic()
         if self.lock_win and self.lock_win.winfo_exists():
