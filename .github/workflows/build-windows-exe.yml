@@ -38,8 +38,8 @@ jobs:
           } finally { $zip.Dispose() }
       - uses: actions/upload-artifact@v4
         with:
-          name: ChosemHaTochnayot-Windows-ZIP
-          path: dist/ChosemHaTochnayot.zip
+          name: ChosemHaTochnayot-Windows
+          path: dist/ChosemHaTochnayot.exe
           if-no-files-found: error
           retention-days: 14
       - name: Publish release asset
