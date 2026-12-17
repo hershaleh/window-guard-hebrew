@@ -28,6 +28,8 @@ kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWS
 kernel32.CreateMutexW.restype = wintypes.HANDLE
 kernel32.CreateEventW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL, wintypes.LPCWSTR]
 kernel32.CreateEventW.restype = wintypes.HANDLE
+kernel32.ResetEvent.argtypes = [wintypes.HANDLE]
+kernel32.ResetEvent.restype = wintypes.BOOL
 kernel32.WaitForMultipleObjects.argtypes = [wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL, wintypes.DWORD]
 kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -55,6 +57,13 @@ def main() -> int:
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 4
+    # A previous crashed guardian may have left the named manual-reset event signaled.
+    # This guardian owns the singleton mutex, so resetting it here is race-safe.
+    if not kernel32.ResetEvent(stop_event):
+        kernel32.CloseHandle(stop_event)
+        kernel32.ReleaseMutex(mutex)
+        kernel32.CloseHandle(mutex)
+        return 6
 
     try:
         while True:
