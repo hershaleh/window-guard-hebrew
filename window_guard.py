@@ -1,4 +1,4 @@
-"""Window Guard: lock selected Windows app windows with a PIN."""
+"""Window Guard: נעילת חלונות של יישומים נבחרים באמצעות קוד סודי."""
 from __future__ import annotations
 
 import base64, ctypes, hashlib, hmac, json, os, queue, secrets, sys, threading, time, uuid, winreg, webbrowser
@@ -14,7 +14,7 @@ except ImportError:
     pystray = None
     Image = ImageDraw = None
 
-APP_NAME = "Window Guard"
+APP_NAME = "מגן חלונות"
 APP_VERSION = "0.6.1"
 CONFIG_VERSION = 5
 PBKDF2_ITERATIONS = 310_000
@@ -27,14 +27,14 @@ TH32CS_SNAPPROCESS = 0x00000002
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 RUN_VALUE = "WindowGuard"
 
-GITHUB_REPO_URL = "https://github.com/gexos/window-guard"
+GITHUB_REPO_URL = "https://github.com/hershaleh/window-guard-hebrew"
 GITHUB_RELEASES_URL = GITHUB_REPO_URL + "/releases"
 GITHUB_LATEST_RELEASE_URL = GITHUB_REPO_URL + "/releases/latest"
 GITHUB_ISSUES_URL = GITHUB_REPO_URL + "/issues"
 GITHUB_NEW_ISSUE_URL = GITHUB_REPO_URL + "/issues/new/choose"
 
 if os.name != "nt":
-    raise SystemExit("Window Guard runs only on Windows.")
+    raise SystemExit("מגן חלונות פועל רק במערכת Windows.")
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -474,7 +474,7 @@ def open_local_document(filename: str, parent=None) -> None:
         else:
             os.startfile(str(path))
     except Exception as exc:
-        messagebox.showerror(APP_NAME, f"Could not open the help file.\n\n{exc}", parent=parent)
+        messagebox.showerror(APP_NAME, f"לא ניתן לפתוח את קובץ העזרה.\n\n{exc}", parent=parent)
 
 def open_web_url(url: str, parent=None, label: str = "web page") -> None:
     try:
@@ -482,7 +482,7 @@ def open_web_url(url: str, parent=None, label: str = "web page") -> None:
         if opened is False:
             raise RuntimeError("The default browser did not accept the request.")
     except Exception as exc:
-        messagebox.showerror(APP_NAME, f"Could not open the {label}.\n\n{exc}", parent=parent)
+        messagebox.showerror(APP_NAME, f"לא ניתן לפתוח את {label}.\n\n{exc}", parent=parent)
 
 class WindowGuard:
     def __init__(self, root: tk.Tk, start_hidden=False):
@@ -500,8 +500,8 @@ class WindowGuard:
         self._closing = False
         self._settings_win = None
         self._last_refresh = 0.0
-        self.status = tk.StringVar(value="Protection monitor is active.")
-        self.lock_text = tk.StringVar(value="Enter your PIN.")
+        self.status = tk.StringVar(value="ההגנה פעילה.")
+        self.lock_text = tk.StringVar(value="יש להזין קוד סודי.")
         self.startup_var = tk.BooleanVar(value=startup_exists())
         self.events = queue.Queue()
         self.hotkey = LockHotkey(self.events)
@@ -534,9 +534,9 @@ class WindowGuard:
                 if action == "lock-all":
                     self.lock_all()
                 elif action == "hotkey-ready":
-                    self.status.set("Global shortcut Ctrl+Shift+L is active.")
+                    self.status.set("קיצור המקשים Ctrl+Shift+L הופעל.")
                 elif action == "hotkey-error":
-                    self.status.set("Ctrl+Shift+L could not be registered; another app may already use it.")
+                    self.status.set("לא ניתן להפעיל את Ctrl+Shift+L; ייתכן שתוכנה אחרת משתמשת בקיצור הזה.")
         except queue.Empty:
             pass
         self.root.after(200, self.poll_events)
@@ -555,76 +555,76 @@ class WindowGuard:
         menubar = tk.Menu(self.root)
 
         file_menu = tk.Menu(menubar, tearoff=0)
-        file_menu.add_command(label="Lock All Now", command=self.lock_all)
-        file_menu.add_command(label="Hide to Tray", command=self.hide_to_tray)
+        file_menu.add_command(label="נעילת הכול כעת", command=self.lock_all)
+        file_menu.add_command(label="מזעור לאזור ההודעות", command=self.hide_to_tray)
         file_menu.add_separator()
-        file_menu.add_command(label="Exit", command=self.exit_app)
-        menubar.add_cascade(label="File", menu=file_menu)
+        file_menu.add_command(label="יציאה", command=self.exit_app)
+        menubar.add_cascade(label="קובץ", menu=file_menu)
 
         apps_menu = tk.Menu(menubar, tearoff=0)
-        apps_menu.add_command(label="Add Running App...", command=self.add_running)
-        apps_menu.add_command(label="Browse EXE...", command=self.browse)
+        apps_menu.add_command(label="הוספת תוכנה פעילה...", command=self.add_running)
+        apps_menu.add_command(label="בחירת קובץ EXE...", command=self.browse)
         apps_menu.add_separator()
-        apps_menu.add_command(label="Lock Selected App", command=self.lock_selected)
-        apps_menu.add_command(label="Remove Selected", command=self.remove)
-        menubar.add_cascade(label="Applications", menu=apps_menu)
+        apps_menu.add_command(label="נעילת התוכנה שנבחרה", command=self.lock_selected)
+        apps_menu.add_command(label="הסרת התוכנה שנבחרה", command=self.remove)
+        menubar.add_cascade(label="תוכנות", menu=apps_menu)
 
         tools_menu = tk.Menu(menubar, tearoff=0)
-        tools_menu.add_command(label="Set / Change PIN", command=self.set_pin)
-        tools_menu.add_command(label="Diagnostics", command=self.diagnostics)
-        tools_menu.add_command(label="Export Diagnostics...", command=self.export_diagnostics)
-        tools_menu.add_command(label="Settings...", command=self.open_settings)
+        tools_menu.add_command(label="הגדרת קוד סודי / שינוי קוד", command=self.set_pin)
+        tools_menu.add_command(label="אבחון", command=self.diagnostics)
+        tools_menu.add_command(label="ייצוא דוח אבחון...", command=self.export_diagnostics)
+        tools_menu.add_command(label="הגדרות...", command=self.open_settings)
         tools_menu.add_separator()
-        tools_menu.add_command(label="Open Configuration Folder", command=self.open_config_folder)
-        tools_menu.add_command(label="Open Application Folder", command=self.open_program_folder)
+        tools_menu.add_command(label="פתיחת תיקיית ההגדרות", command=self.open_config_folder)
+        tools_menu.add_command(label="פתיחת תיקיית התוכנה", command=self.open_program_folder)
         tools_menu.add_separator()
         tools_menu.add_checkbutton(
-            label="Start Window Guard with Windows",
+            label="הפעלת מגן חלונות עם Windows",
             variable=self.startup_var,
             command=self.toggle_startup,
         )
-        menubar.add_cascade(label="Tools", menu=tools_menu)
+        menubar.add_cascade(label="כלים", menu=tools_menu)
 
         github_menu = tk.Menu(menubar, tearoff=0)
-        github_menu.add_command(label="Open Repository", command=self.open_github_repository)
-        github_menu.add_command(label="Latest Release", command=self.open_github_latest_release)
-        github_menu.add_command(label="Check for Updates (GitHub)", command=self.check_for_updates)
-        github_menu.add_command(label="All Releases", command=self.open_github_releases)
+        github_menu.add_command(label="פתיחת המאגר ב־GitHub", command=self.open_github_repository)
+        github_menu.add_command(label="הגרסה האחרונה", command=self.open_github_latest_release)
+        github_menu.add_command(label="בדיקת עדכונים (GitHub)", command=self.check_for_updates)
+        github_menu.add_command(label="כל הגרסאות", command=self.open_github_releases)
         github_menu.add_separator()
-        github_menu.add_command(label="Report Bug / Request Feature", command=self.open_github_new_issue)
-        github_menu.add_command(label="View Issues", command=self.open_github_issues)
+        github_menu.add_command(label="דיווח על תקלה / הצעת תכונה", command=self.open_github_new_issue)
+        github_menu.add_command(label="צפייה בתקלות פתוחות", command=self.open_github_issues)
         github_menu.add_separator()
-        github_menu.add_command(label="Copy Repository URL", command=self.copy_github_url)
+        github_menu.add_command(label="העתקת כתובת המאגר", command=self.copy_github_url)
         menubar.add_cascade(label="GitHub", menu=github_menu)
 
         help_menu = tk.Menu(menubar, tearoff=0)
-        help_menu.add_command(label="Help Contents (HTML)", command=self.open_help_html)
-        help_menu.add_command(label="User Manual (PDF)", command=self.open_help_pdf)
+        help_menu.add_command(label="מדריך עזרה (HTML)", command=self.open_help_html)
+        help_menu.add_command(label="מדריך למשתמש (PDF)", command=self.open_help_pdf)
         help_menu.add_separator()
-        help_menu.add_command(label="About Window Guard", command=self.about)
-        menubar.add_cascade(label="Help", menu=help_menu)
+        help_menu.add_command(label="אודות מגן חלונות", command=self.about)
+        menubar.add_cascade(label="עזרה", menu=help_menu)
         self.root.config(menu=menubar)
         main = ttk.Frame(self.root, padding=16); main.pack(fill="both", expand=True); main.columnconfigure(0,weight=1); main.rowconfigure(3,weight=1)
         ttk.Label(main,text=APP_NAME,font=("Segoe UI",20,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Label(main,text="Protected apps stay registered. Unlock applies only until that app fully closes.",wraplength=840).grid(row=1,column=0,sticky="w",pady=(2,14))
+        ttk.Label(main,text="התוכנות נשארות ברשימת ההגנה. פתיחה בקוד תקפה עד לסגירה מלאה של התוכנה.",wraplength=840).grid(row=1,column=0,sticky="w",pady=(2,14))
         bar=ttk.Frame(main); bar.grid(row=2,column=0,sticky="ew",pady=(0,8))
-        ttk.Button(bar,text="Add Running App",command=self.add_running).pack(side="left")
-        ttk.Button(bar,text="Browse EXE...",command=self.browse).pack(side="left",padx=(8,0))
-        ttk.Button(bar,text="Remove Selected",command=self.remove).pack(side="left",padx=(8,0))
-        ttk.Button(bar,text="Settings",command=self.open_settings).pack(side="right")
-        ttk.Button(bar,text="Diagnostics",command=self.diagnostics).pack(side="right",padx=(0,8))
-        box=ttk.LabelFrame(main,text="Protected applications",padding=8); box.grid(row=3,column=0,sticky="nsew"); box.columnconfigure(0,weight=1); box.rowconfigure(0,weight=1)
+        ttk.Button(bar,text="הוספת תוכנה פעילה",command=self.add_running).pack(side="left")
+        ttk.Button(bar,text="בחירת קובץ EXE...",command=self.browse).pack(side="left",padx=(8,0))
+        ttk.Button(bar,text="הסרת התוכנה שנבחרה",command=self.remove).pack(side="left",padx=(8,0))
+        ttk.Button(bar,text="הגדרות",command=self.open_settings).pack(side="right")
+        ttk.Button(bar,text="אבחון",command=self.diagnostics).pack(side="right",padx=(0,8))
+        box=ttk.LabelFrame(main,text="תוכנות מוגנות",padding=8); box.grid(row=3,column=0,sticky="nsew"); box.columnconfigure(0,weight=1); box.rowconfigure(0,weight=1)
         self.tree=ttk.Treeview(box,columns=("name","state","running","path"),show="headings",selectmode="browse"); self.tree.grid(row=0,column=0,sticky="nsew")
-        for col,title,width in (("name","Executable",150),("state","Protection",110),("running","Running",90),("path","Executable Path",500)):
+        for col,title,width in (("name","קובץ הפעלה",150),("state","מצב הגנה",110),("running","פעילה",90),("path","נתיב לקובץ",500)):
             self.tree.heading(col,text=title); self.tree.column(col,width=width,anchor="center" if col in ("state","running") else "w")
         sc=ttk.Scrollbar(box,orient="vertical",command=self.tree.yview); sc.grid(row=0,column=1,sticky="ns"); self.tree.configure(yscrollcommand=sc.set)
         acts=ttk.Frame(main); acts.grid(row=4,column=0,sticky="ew",pady=(14,8))
-        ttk.Button(acts,text="Set / Change PIN",command=self.set_pin).pack(side="left")
-        ttk.Button(acts,text="Lock Selected App",command=self.lock_selected).pack(side="right")
-        ttk.Button(acts,text="Lock All Now",command=self.lock_all).pack(side="right",padx=(0,8))
-        ttk.Checkbutton(main,text="Start Window Guard with Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="w",pady=(2,8))
+        ttk.Button(acts,text="הגדרת קוד סודי / שינוי קוד",command=self.set_pin).pack(side="left")
+        ttk.Button(acts,text="נעילת התוכנה שנבחרה",command=self.lock_selected).pack(side="right")
+        ttk.Button(acts,text="נעילת הכול כעת",command=self.lock_all).pack(side="right",padx=(0,8))
+        ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="w",pady=(2,8))
         ttk.Separator(main).grid(row=6,column=0,sticky="ew",pady=(4,10)); ttk.Label(main,textvariable=self.status,wraplength=840).grid(row=7,column=0,sticky="w")
-        ttk.Label(main,text="When an Unlocked app fully closes, it automatically returns to Locked for its next launch.",wraplength=840).grid(row=8,column=0,sticky="w",pady=(8,0))
+        ttk.Label(main,text="לאחר סגירה מלאה של תוכנה שנפתחה, היא ננעלת אוטומטית לקראת ההפעלה הבאה.",wraplength=840).grid(row=8,column=0,sticky="w",pady=(8,0))
 
     def refresh(self):
         selected=self.tree.selection(); idx=None
@@ -634,7 +634,7 @@ class WindowGuard:
         for x in self.tree.get_children(): self.tree.delete(x)
         procs=processes()
         for i,a in enumerate(self.apps()):
-            aid=str(a["id"]); running="Yes" if target_pids(a,procs) else "No"; state="Unlocked" if aid in self.unlocked else "Locked"
+            aid=str(a["id"]); running="כן" if target_pids(a,procs) else "לא"; state="פתוחה" if aid in self.unlocked else "נעולה"
             self.tree.insert("","end",iid=f"app_{i}",values=(a["name"],state,running,a["path"]))
         if idx is not None and self.tree.exists(f"app_{idx}"): self.tree.selection_set(f"app_{idx}")
 
@@ -652,53 +652,53 @@ class WindowGuard:
         return False
 
     def add_app(self,name,path):
-        if self.duplicate(name,path): messagebox.showinfo(APP_NAME,"That application is already protected.",parent=self.root); return
-        self.apps().append({"id":uuid.uuid4().hex[:16],"name":name,"path":path,"relock_on_close":True}); save_config(self.cfg); self.status.set(f"Added {name}. It is Locked by default."); self.refresh()
+        if self.duplicate(name,path): messagebox.showinfo(APP_NAME,"התוכנה הזאת כבר מוגנת.",parent=self.root); return
+        self.apps().append({"id":uuid.uuid4().hex[:16],"name":name,"path":path,"relock_on_close":True}); save_config(self.cfg); self.status.set(f"התוכנה {name} נוספה. כברירת מחדל היא נעולה."); self.refresh()
 
     def add_running(self):
-        win=new_window(self.root); win.title("Select Running Application"); win.geometry("1000x570"); win.transient(self.root)
+        win=new_window(self.root); win.title("בחירת תוכנה פעילה"); win.geometry("1000x570"); win.transient(self.root)
         f=ttk.Frame(win,padding=12); f.pack(fill="both",expand=True); f.rowconfigure(2,weight=1); f.columnconfigure(0,weight=1)
-        ttk.Label(f,text="Select Running Application",font=("Segoe UI",16,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Label(f,text="Choose the real visible application executable. Window Guard will remember it after it closes.").grid(row=1,column=0,sticky="w",pady=(4,10))
+        ttk.Label(f,text="בחירת תוכנה פעילה",font=("Segoe UI",16,"bold")).grid(row=0,column=0,sticky="w")
+        ttk.Label(f,text="בחר את קובץ ההפעלה של התוכנה הפתוחה. מגן חלונות יזכור אותה גם לאחר סגירתה.").grid(row=1,column=0,sticky="w",pady=(4,10))
         tree=ttk.Treeview(f,columns=("title","exe","pid","path"),show="headings"); tree.grid(row=2,column=0,sticky="nsew")
-        for c,t,w in (("title","Window Title",320),("exe","Executable",140),("pid","PID",80),("path","Executable Path",420)):
+        for c,t,w in (("title","כותרת החלון",320),("exe","קובץ הפעלה",140),("pid","מזהה תהליך",80),("path","נתיב לקובץ",420)):
             tree.heading(c,text=t); tree.column(c,width=w)
         items={}; status=tk.StringVar(); bottom=ttk.Frame(f); bottom.grid(row=3,column=0,sticky="ew",pady=(10,0)); ttk.Label(bottom,textvariable=status).pack(side="left")
         def refill():
             for x in tree.get_children(): tree.delete(x)
             items.clear(); data=visible_apps()
             for i,a in enumerate(data):
-                iid=f"run_{i}"; items[iid]=a; tree.insert("","end",iid=iid,values=(a["title"],a["name"],a["pid"],a["path"] or "(path unavailable)"))
-            status.set(f"{len(data)} visible window(s) found.")
+                iid=f"run_{i}"; items[iid]=a; tree.insert("","end",iid=iid,values=(a["title"],a["name"],a["pid"],a["path"] or "(הנתיב אינו זמין)"))
+            status.set(f"נמצאו {len(data)} חלונות גלויים.")
         def choose():
             s=tree.selection()
-            if not s: return messagebox.showwarning(APP_NAME,"Select an application first.",parent=win)
+            if not s: return messagebox.showwarning(APP_NAME,"יש לבחור תוכנה תחילה.",parent=win)
             a=items.get(s[0]); path=a.get("path","") if a else ""
-            if not a or not path: return messagebox.showerror(APP_NAME,"Executable path unavailable. Try Browse EXE or run Window Guard as administrator.",parent=win)
+            if not a or not path: return messagebox.showerror(APP_NAME,"נתיב קובץ ההפעלה אינו זמין. נסה לבחור קובץ EXE או להפעיל את מגן חלונות כמנהל מערכת.",parent=win)
             try:
-                if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"Window Guard cannot protect itself.",parent=win)
+                if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=win)
             except: pass
             self.add_app(a["name"],path); win.destroy()
-        ttk.Button(bottom,text="Refresh",command=refill).pack(side="right",padx=(8,0)); ttk.Button(bottom,text="Add Selected App",command=choose).pack(side="right")
+        ttk.Button(bottom,text="Refresh",command=refill).pack(side="right",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="right")
         tree.bind("<Double-1>",lambda e:choose()); refill()
 
     def browse(self):
-        p=filedialog.askopenfilename(title="Select an application",filetypes=[("Windows applications","*.exe"),("All files","*.*")])
+        p=filedialog.askopenfilename(title="בחירת תוכנה",filetypes=[("תוכנות Windows","*.exe"),("כל הקבצים","*.*")])
         if not p: return
         try:
-            if norm(p)==own_path(): return messagebox.showerror(APP_NAME,"Window Guard cannot protect itself.",parent=self.root)
+            if norm(p)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=self.root)
         except: pass
         self.add_app(Path(p).name,p)
 
     def remove(self):
         app = self.selected_app()
         if not app:
-            messagebox.showwarning(APP_NAME, "Select a protected application first.", parent=self.root)
+            messagebox.showwarning(APP_NAME, "יש לבחור תוכנה מוגנת תחילה.", parent=self.root)
             return
         if self.settings().get("confirm_remove", True):
             confirm = messagebox.askyesno(
                 APP_NAME,
-                f"Remove protection for {app['name']}?\nThis app will no longer ask for your PIN.",
+                f"להסיר את ההגנה מהתוכנה {app['name']}?\nלא יידרש עוד קוד סודי כדי לפתוח אותה.",
                 parent=self.root,
             )
             if not confirm:
@@ -712,45 +712,45 @@ class WindowGuard:
         save_config(self.cfg)
         if self.current == aid:
             self.finish_prompt()
-        self.status.set(f"Removed protection from {app['name']}.")
+        self.status.set(f"ההגנה הוסרה מהתוכנה {app['name']}.")
         self.refresh()
 
     def set_pin(self):
         old=self.cfg.get("pin")
         if old:
-            cur=simpledialog.askstring(APP_NAME,"Enter the current PIN:",show="*",parent=self.root)
+            cur=simpledialog.askstring(APP_NAME,"יש להזין את הקוד הסודי הנוכחי:",show="*",parent=self.root)
             if cur is None: return
-            if not check_pin(cur,old): return messagebox.showerror(APP_NAME,"The current PIN is incorrect.",parent=self.root)
-        pin=simpledialog.askstring(APP_NAME,"Enter a new PIN (4 to 12 digits):",show="*",parent=self.root)
+            if not check_pin(cur,old): return messagebox.showerror(APP_NAME,"הקוד הסודי הנוכחי שגוי.",parent=self.root)
+        pin=simpledialog.askstring(APP_NAME,"יש להזין קוד סודי חדש (4 עד 12 ספרות):",show="*",parent=self.root)
         if pin is None: return
-        if not pin.isdigit() or not 4<=len(pin)<=12: return messagebox.showerror(APP_NAME,"PIN must contain 4 to 12 digits.",parent=self.root)
-        again=simpledialog.askstring(APP_NAME,"Enter the new PIN again:",show="*",parent=self.root)
+        if not pin.isdigit() or not 4<=len(pin)<=12: return messagebox.showerror(APP_NAME,"הקוד הסודי חייב להכיל 4 עד 12 ספרות.",parent=self.root)
+        again=simpledialog.askstring(APP_NAME,"יש להזין שוב את הקוד הסודי החדש:",show="*",parent=self.root)
         if again is None: return
-        if pin!=again: return messagebox.showerror(APP_NAME,"The PINs do not match.",parent=self.root)
-        self.cfg["pin"]=make_pin(pin); save_config(self.cfg); self.status.set("PIN saved."); messagebox.showinfo(APP_NAME,"The PIN has been saved.",parent=self.root)
+        if pin!=again: return messagebox.showerror(APP_NAME,"הקודים הסודיים אינם תואמים.",parent=self.root)
+        self.cfg["pin"]=make_pin(pin); save_config(self.cfg); self.status.set("הקוד הסודי נשמר."); messagebox.showinfo(APP_NAME,"הקוד הסודי נשמר בהצלחה.",parent=self.root)
 
     def lock_one(self,a,prompt=True):
-        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"Set a PIN first.",parent=self.root)
+        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"יש להגדיר קוד סודי תחילה.",parent=self.root)
         aid=str(a["id"]); self.unlocked.discard(aid); h=self.hidden.setdefault(aid,set()); procs=processes()
         for hwnd in app_windows(a,True,procs):
             if hide(hwnd): h.add(hwnd)
         if h and prompt: self.enqueue(aid)
-        self.status.set(f"{a['name']} is Locked."); self.refresh()
+        self.status.set(f"התוכנה {a['name']} נעולה."); self.refresh()
 
     def lock_selected(self):
         a=self.selected_app()
-        if not a: return messagebox.showwarning(APP_NAME,"Select a protected application first.",parent=self.root)
+        if not a: return messagebox.showwarning(APP_NAME,"יש לבחור תוכנה מוגנת תחילה.",parent=self.root)
         self.lock_one(a)
 
     def lock_all(self):
-        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"Set a PIN first.",parent=self.root)
+        if not self.cfg.get("pin"): return messagebox.showerror(APP_NAME,"יש להגדיר קוד סודי תחילה.",parent=self.root)
         self.unlocked.clear(); procs=processes()
         for a in self.apps():
             aid=str(a["id"]); h=self.hidden.setdefault(aid,set())
             for hwnd in app_windows(a,True,procs):
                 if hide(hwnd): h.add(hwnd)
             if h: self.enqueue(aid,False)
-        self.show_next(); self.status.set("All protected applications are Locked."); self.refresh()
+        self.show_next(); self.status.set("כל התוכנות המוגנות נעולות."); self.refresh()
 
     def enqueue(self,aid,show_now=True):
         if aid in self.unlocked or aid==self.current: return
@@ -763,34 +763,34 @@ class WindowGuard:
             aid=self.queue.pop(0); a=self.by_id(aid)
             if not a or aid in self.unlocked: continue
             if not target_pids(a) and not self.hidden.get(aid): continue
-            self.current=aid; self.failed=0; self.cooldown_until=0; self.lock_text.set(f"{a['name']} is protected. Enter your PIN to unlock it."); self.make_lock_window(a); return
+            self.current=aid; self.failed=0; self.cooldown_until=0; self.lock_text.set(f"התוכנה {a['name']} מוגנת. יש להזין קוד סודי כדי לפתוח אותה."); self.make_lock_window(a); return
 
     def make_lock_window(self,a):
         if self.lock_win and self.lock_win.winfo_exists(): self.lock_win.lift(); return
         w=new_window(self.root); self.lock_win=w; w.title(f"{APP_NAME} - {a['name']}"); w.geometry("480x290"); w.resizable(False,False); w.attributes("-topmost",True); w.protocol("WM_DELETE_WINDOW",self.refuse_close)
-        f=ttk.Frame(w,padding=24); f.pack(fill="both",expand=True); ttk.Label(f,text=APP_NAME,font=("Segoe UI",18,"bold")).pack(); ttk.Label(f,text=f"{a['name']} is locked.",font=("Segoe UI",11)).pack(pady=(8,12)); ttk.Label(f,textvariable=self.lock_text,wraplength=420,justify="center").pack()
-        self.pin_entry=ttk.Entry(f,show="*",justify="center",font=("Segoe UI",14)); self.pin_entry.pack(fill="x",pady=12); self.pin_entry.bind("<Return>",lambda e:self.try_unlock()); self.unlock_btn=ttk.Button(f,text="Unlock",command=self.try_unlock); self.unlock_btn.pack(); self.pin_entry.focus_force()
+        f=ttk.Frame(w,padding=24); f.pack(fill="both",expand=True); ttk.Label(f,text=APP_NAME,font=("Segoe UI",18,"bold")).pack(); ttk.Label(f,text=f"התוכנה {a['name']} נעולה.",font=("Segoe UI",11)).pack(pady=(8,12)); ttk.Label(f,textvariable=self.lock_text,wraplength=420,justify="center").pack()
+        self.pin_entry=ttk.Entry(f,show="*",justify="center",font=("Segoe UI",14)); self.pin_entry.pack(fill="x",pady=12); self.pin_entry.bind("<Return>",lambda e:self.try_unlock()); self.unlock_btn=ttk.Button(f,text="פתיחה",command=self.try_unlock); self.unlock_btn.pack(); self.pin_entry.focus_force()
 
     def refuse_close(self):
         if self.lock_win: self.lock_win.bell(); self.lock_win.lift()
-        self.lock_text.set("Enter the PIN to unlock this application.")
+        self.lock_text.set("יש להזין קוד סודי כדי לפתוח את התוכנה.")
 
     def try_unlock(self):
         if self.current is None or self.pin_entry is None: return
         remain=int(self.cooldown_until-time.time())
-        if remain>0: self.lock_text.set(f"Too many attempts. Try again in {remain+1} seconds."); return
+        if remain>0: self.lock_text.set(f"ניסיונות רבים מדי. אפשר לנסות שוב בעוד {remain+1} שניות."); return
         entered=self.pin_entry.get(); self.pin_entry.delete(0,"end")
         if check_pin(entered,self.cfg.get("pin")): return self.unlock_current()
         self.failed+=1; left=FAILED_LIMIT-self.failed
-        if left>0: self.lock_text.set(f"Incorrect PIN. {left} attempt(s) remaining."); return
+        if left>0: self.lock_text.set(f"קוד שגוי. נותרו {left} ניסיונות."); return
         self.failed=0; self.cooldown_until=time.time()+COOLDOWN_SECONDS; self.cooldown_tick()
 
     def cooldown_tick(self):
         if self.pin_entry is None: return
         remain=int(self.cooldown_until-time.time())
         if remain<=0:
-            self.pin_entry.configure(state="normal"); self.unlock_btn.configure(state="normal"); self.lock_text.set("You can try again."); self.pin_entry.focus_force(); return
-        self.pin_entry.configure(state="disabled"); self.unlock_btn.configure(state="disabled"); self.lock_text.set(f"Too many attempts. Try again in {remain+1} seconds."); self.root.after(250,self.cooldown_tick)
+            self.pin_entry.configure(state="normal"); self.unlock_btn.configure(state="normal"); self.lock_text.set("אפשר לנסות שוב."); self.pin_entry.focus_force(); return
+        self.pin_entry.configure(state="disabled"); self.unlock_btn.configure(state="disabled"); self.lock_text.set(f"ניסיונות רבים מדי. אפשר לנסות שוב בעוד {remain+1} שניות."); self.root.after(250,self.cooldown_tick)
 
     def unlock_current(self):
         aid=self.current; a=self.by_id(aid)
@@ -798,7 +798,7 @@ class WindowGuard:
         first=None
         for hwnd in list(self.hidden.get(aid,set())):
             if show(hwnd) and first is None: first=hwnd
-        self.hidden[aid]=set(); self.unlocked.add(aid); self.status.set(f"{a['name']} is Unlocked for this running session."); self.finish_prompt(); self.refresh()
+        self.hidden[aid]=set(); self.unlocked.add(aid); self.status.set(f"התוכנה {a['name']} פתוחה עד לסיום ההפעלה הנוכחית."); self.finish_prompt(); self.refresh()
         if first and user32.IsWindow(first): user32.SetForegroundWindow(first)
 
     def finish_prompt(self):
@@ -816,7 +816,7 @@ class WindowGuard:
         for a in self.apps():
             aid=str(a["id"]); now=target_pids(a,procs); before=self.last_pids.get(aid,set())
             if aid in self.unlocked and before and not now:
-                self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"{a['name']} closed and was automatically relocked."); changed=True
+                self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"התוכנה {a['name']} נסגרה וננעלה מחדש אוטומטית."); changed=True
             self.last_pids[aid]=set(now)
             if not now and aid in self.hidden:
                 self.hidden[aid] = {h for h in self.hidden[aid] if user32.IsWindow(h)}
@@ -844,7 +844,7 @@ class WindowGuard:
             return
         win = new_window(self.root)
         self._settings_win = win
-        win.title("Window Guard - Settings")
+        win.title("מגן חלונות - הגדרות")
         win.geometry("575x465")
         win.minsize(525, 445)
         win.transient(self.root)
@@ -852,8 +852,8 @@ class WindowGuard:
 
         frame = ttk.Frame(win, padding=22)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="Settings", font=("Segoe UI", 17, "bold")).pack(anchor="w")
-        ttk.Label(frame, text="These preferences are saved for future sessions.").pack(anchor="w", pady=(2, 16))
+        ttk.Label(frame, text="הגדרות", font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        ttk.Label(frame, text="ההעדפות האלה יישמרו גם להפעלות הבאות.").pack(anchor="w", pady=(2, 16))
 
         opts = self.settings()
         start_var = tk.BooleanVar(value=startup_exists())
@@ -864,26 +864,26 @@ class WindowGuard:
         interval_var = tk.StringVar(value=str(opts["monitor_ms"]))
 
         for title, var in (
-            ("Start Window Guard with Windows", start_var),
-            ("Close main window to the system tray", tray_var),
-            ("Start hidden when launched by Windows startup", start_hidden_var),
-            ("Confirm before removing a protected application", remove_var),
-            ("Enable global shortcut Ctrl+Shift+L (Lock All)", hotkey_var),
+            ("הפעלת מגן חלונות עם Windows", start_var),
+            ("סגירת החלון הראשי תמזער אותו לאזור ההודעות", tray_var),
+            ("הפעלה ממוזערת בעת הפעלת Windows", start_hidden_var),
+            ("בקשת אישור לפני הסרת תוכנה מהרשימה המוגנת", remove_var),
+            ("הפעלת קיצור המקשים Ctrl+Shift+L לנעילת הכול", hotkey_var),
         ):
             ttk.Checkbutton(frame, text=title, variable=var).pack(anchor="w", pady=5)
 
         interval_row = ttk.Frame(frame)
         interval_row.pack(anchor="w", fill="x", pady=(15, 4))
-        ttk.Label(interval_row, text="Monitoring interval:").pack(side="left", padx=(0, 12))
+        ttk.Label(interval_row, text="תדירות בדיקת התוכנות:").pack(side="left", padx=(0, 12))
         interval_box = ttk.Combobox(
             interval_row, textvariable=interval_var, state="readonly",
             values=("250", "350", "500", "1000"), width=9,
         )
         interval_box.pack(side="left")
-        ttk.Label(interval_row, text="milliseconds").pack(side="left", padx=8)
+        ttk.Label(interval_row, text="אלפיות השנייה").pack(side="left", padx=8)
         ttk.Label(
             frame,
-            text="Shorter intervals check more often but consume more CPU. 350 ms is recommended.",
+            text="מרווח קצר בודק בתדירות גבוהה יותר וצורך יותר מעבד. מומלץ להשתמש ב־350 אלפיות השנייה.",
             wraplength=500,
         ).pack(anchor="w", pady=(4, 18))
 
@@ -892,7 +892,7 @@ class WindowGuard:
             try:
                 set_startup(enable_startup)
             except OSError as exc:
-                messagebox.showerror(APP_NAME, f"Could not change Windows startup.\n\n{exc}", parent=win)
+                messagebox.showerror(APP_NAME, f"לא ניתן לשנות את הגדרות ההפעלה של Windows.\n\n{exc}", parent=win)
                 return
             new_opts = clean_settings({
                 "close_to_tray": tray_var.get(),
@@ -908,57 +908,57 @@ class WindowGuard:
             save_config(self.cfg)
             if previous_hotkey != new_opts["enable_global_hotkey"]:
                 self.update_global_hotkey()
-            self.status.set("Settings saved.")
+            self.status.set("ההגדרות נשמרו.")
             win.destroy()
             self._settings_win = None
 
         buttons = ttk.Frame(frame)
         buttons.pack(side="bottom", anchor="e", fill="x")
         ttk.Button(buttons, text="Save", command=save_settings).pack(side="right")
-        ttk.Button(buttons, text="Cancel", command=win.destroy).pack(side="right", padx=(0, 10))
+        ttk.Button(buttons, text="ביטול", command=win.destroy).pack(side="right", padx=(0, 10))
 
     def toggle_startup(self):
         enabled=bool(self.startup_var.get())
         try: set_startup(enabled)
-        except OSError as e: self.startup_var.set(startup_exists()); return messagebox.showerror(APP_NAME,f"Could not change startup setting.\n\n{e}",parent=self.root)
-        self.cfg["start_with_windows"]=enabled; save_config(self.cfg); self.status.set("Start with Windows enabled." if enabled else "Start with Windows disabled.")
+        except OSError as e: self.startup_var.set(startup_exists()); return messagebox.showerror(APP_NAME,f"לא ניתן לשנות את הגדרת ההפעלה.\n\n{e}",parent=self.root)
+        self.cfg["start_with_windows"]=enabled; save_config(self.cfg); self.status.set("ההפעלה עם Windows הופעלה." if enabled else "ההפעלה עם Windows בוטלה.")
 
     def open_config_folder(self):
         try:
             APPDATA.mkdir(parents=True, exist_ok=True)
             os.startfile(str(APPDATA))
         except Exception as exc:
-            messagebox.showerror(APP_NAME, f"Could not open the configuration folder.\n\n{exc}", parent=self.root)
+            messagebox.showerror(APP_NAME, f"לא ניתן לפתוח את תיקיית ההגדרות.\n\n{exc}", parent=self.root)
 
     def open_program_folder(self):
         try:
             os.startfile(str(program_dir()))
         except Exception as exc:
-            messagebox.showerror(APP_NAME, f"Could not open the application folder.\n\n{exc}", parent=self.root)
+            messagebox.showerror(APP_NAME, f"לא ניתן לפתוח את תיקיית התוכנה.\n\n{exc}", parent=self.root)
 
     def open_github_repository(self):
-        open_web_url(GITHUB_REPO_URL, self.root, "GitHub repository")
+        open_web_url(GITHUB_REPO_URL, self.root, "מאגר GitHub")
 
     def open_github_latest_release(self):
-        open_web_url(GITHUB_LATEST_RELEASE_URL, self.root, "latest GitHub release")
+        open_web_url(GITHUB_LATEST_RELEASE_URL, self.root, "הגרסה האחרונה ב־GitHub")
 
     def check_for_updates(self):
-        self.status.set("Opening GitHub Releases to check for newer versions.")
-        open_web_url(GITHUB_RELEASES_URL, self.root, "GitHub releases page")
+        self.status.set("פותח את עמוד הגרסאות ב־GitHub כדי לבדוק אם קיימת גרסה חדשה.")
+        open_web_url(GITHUB_RELEASES_URL, self.root, "עמוד הגרסאות ב־GitHub")
 
     def open_github_releases(self):
-        open_web_url(GITHUB_RELEASES_URL, self.root, "GitHub releases page")
+        open_web_url(GITHUB_RELEASES_URL, self.root, "עמוד הגרסאות ב־GitHub")
 
     def open_github_new_issue(self):
-        open_web_url(GITHUB_NEW_ISSUE_URL, self.root, "GitHub issue form")
+        open_web_url(GITHUB_NEW_ISSUE_URL, self.root, "טופס דיווח ב־GitHub")
 
     def open_github_issues(self):
-        open_web_url(GITHUB_ISSUES_URL, self.root, "GitHub issues page")
+        open_web_url(GITHUB_ISSUES_URL, self.root, "רשימת התקלות ב־GitHub")
 
     def copy_github_url(self):
         self.root.clipboard_clear()
         self.root.clipboard_append(GITHUB_REPO_URL)
-        self.status.set("GitHub repository URL copied to the clipboard.")
+        self.status.set("כתובת המאגר הועתקה ללוח.")
 
     def open_help_html(self):
         open_local_document("WindowGuard_Help.html", self.root)
@@ -984,42 +984,42 @@ class WindowGuard:
             pass
 
         ttk.Label(frame, text=APP_NAME, font=("Segoe UI", 19, "bold")).pack()
-        ttk.Label(frame, text=f"Version {APP_VERSION}").pack(pady=(1, 10))
+        ttk.Label(frame, text=f"גרסה {APP_VERSION}").pack(pady=(1, 10))
         ttk.Label(
             frame,
-            text="Lock selected Windows programs with a PIN. Each app relocks when it closes.",
+            text="נעילת תוכנות Windows נבחרות באמצעות קוד סודי. כל תוכנה ננעלת מחדש לאחר סגירתה.",
             wraplength=490, justify="center",
         ).pack(pady=(0, 13))
         ttk.Label(frame, text="Giorgos Xanthopoulos aka gexos", font=("Segoe UI", 10, "bold")).pack()
-        ttk.Label(frame, text="MIT License").pack(pady=(5, 0))
+        ttk.Label(frame, text="רישיון MIT").pack(pady=(5, 0))
         ttk.Label(frame, text="github.com/gexos/window-guard").pack(pady=(5, 0))
         ttk.Label(
             frame,
-            text="Window Guard hides app windows. It does not replace Windows account security.",
+            text="מגן חלונות מסתיר חלונות של תוכנות. הוא אינו תחליף לאבטחת חשבון Windows.",
             wraplength=490, justify="center",
         ).pack(pady=(14, 12))
         row = ttk.Frame(frame)
         row.pack(pady=6)
         ttk.Button(row, text="GitHub", command=self.open_github_repository).pack(side="left", padx=4)
-        ttk.Button(row, text="Open Help", command=self.open_help_html).pack(side="left", padx=4)
-        ttk.Button(row, text="Close", command=win.destroy).pack(side="left", padx=4)
+        ttk.Button(row, text="פתיחת מדריך העזרה", command=self.open_help_html).pack(side="left", padx=4)
+        ttk.Button(row, text="סגירה", command=win.destroy).pack(side="left", padx=4)
 
     def make_diagnostics_report(self):
         procs = processes()
         lines = [
-            f"{APP_NAME} {APP_VERSION} diagnostic report", "",
-            f"Unlocked runtime IDs: {sorted(self.unlocked)}", "",
+            f"דוח אבחון של {APP_NAME} {APP_VERSION}", "",
+            f"מזהי תוכנות פתוחות: {sorted(self.unlocked)}", "",
         ]
         all_pids = set()
         for i, app in enumerate(self.apps(), 1):
             pids = target_pids(app, procs)
             all_pids.update(pids)
-            state = "Unlocked" if str(app["id"]) in self.unlocked else "Locked"
+            state = "פתוחה" if str(app["id"]) in self.unlocked else "נעולה"
             lines += [
-                f"[{i}] {app['name']}", f"State: {state}", f"Path: {app['path']}",
-                f"Matched PIDs: {sorted(pids) or '(none)'}", "",
+                f"[{i}] {app['name']}", f"מצב: {state}", f"נתיב: {app['path']}",
+                f"מזהי תהליכים תואמים: {sorted(pids) or '(אין)'}", "",
             ]
-        lines += ["VISIBLE WINDOWS", "-" * 70]
+        lines += ["חלונות גלויים", "-" * 70]
 
         @WNDENUMPROC
         def callback(hwnd, _):
@@ -1028,7 +1028,7 @@ class WindowGuard:
                 pid = window_pid(hwnd)
                 if title:
                     exe_name = procs.get(pid, {}).get("name", "?")
-                    tag = " <== PROTECTED" if pid in all_pids else ""
+                    tag = " <== מוגנת" if pid in all_pids else ""
                     lines.append(
                         f"PID={pid} | EXE={exe_name} | HWND={int(hwnd)} | TITLE={title}{tag}"
                     )
@@ -1042,7 +1042,7 @@ class WindowGuard:
             report = self.make_diagnostics_report()
         destination = filedialog.asksaveasfilename(
             parent=self.root,
-            title="Export Window Guard Diagnostics",
+            title="ייצוא דוח אבחון של מגן חלונות",
             defaultextension=".txt",
             initialfile=f"WindowGuard_Diagnostics_v{APP_VERSION}.txt",
             filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
@@ -1051,15 +1051,15 @@ class WindowGuard:
             return
         try:
             Path(destination).write_text(report, encoding="utf-8")
-            self.status.set(f"Diagnostic report saved: {destination}")
-            messagebox.showinfo(APP_NAME, "Diagnostic report saved.", parent=self.root)
+            self.status.set(f"דוח האבחון נשמר: {destination}")
+            messagebox.showinfo(APP_NAME, "דוח האבחון נשמר.", parent=self.root)
         except OSError as exc:
-            messagebox.showerror(APP_NAME, f"Could not save the report.\n\n{exc}", parent=self.root)
+            messagebox.showerror(APP_NAME, f"לא ניתן לשמור את הדוח.\n\n{exc}", parent=self.root)
 
     def diagnostics(self):
         report = self.make_diagnostics_report()
         win = new_window(self.root)
-        win.title(f"{APP_NAME} Diagnostics")
+        win.title(f"אבחון - {APP_NAME}")
         win.geometry("980x600")
         frame = ttk.Frame(win, padding=10)
         frame.pack(fill="both", expand=True)
@@ -1073,15 +1073,15 @@ class WindowGuard:
         def copy_report():
             win.clipboard_clear()
             win.clipboard_append(report)
-            self.status.set("Diagnostic report copied.")
+            self.status.set("דוח האבחון הועתק.")
 
-        ttk.Button(buttons, text="Copy Report", command=copy_report).pack(side="left", padx=4)
-        ttk.Button(buttons, text="Save to TXT...", command=lambda: self.export_diagnostics(report)).pack(side="left", padx=4)
-        ttk.Button(buttons, text="Close", command=win.destroy).pack(side="left", padx=4)
+        ttk.Button(buttons, text="העתקת הדוח", command=copy_report).pack(side="left", padx=4)
+        ttk.Button(buttons, text="שמירה לקובץ TXT...", command=lambda: self.export_diagnostics(report)).pack(side="left", padx=4)
+        ttk.Button(buttons, text="סגירה", command=win.destroy).pack(side="left", padx=4)
 
     def start_tray(self):
         if pystray is None: return
-        menu=pystray.Menu(pystray.MenuItem("Show Window Guard",lambda i,x:self.root.after(0,self.show_main),default=True),pystray.MenuItem("Lock All Now",lambda i,x:self.root.after(0,self.lock_all)),pystray.Menu.SEPARATOR,pystray.MenuItem("Exit",lambda i,x:self.root.after(0,self.exit_app)))
+        menu=pystray.Menu(pystray.MenuItem("הצגת מגן חלונות",lambda i,x:self.root.after(0,self.show_main),default=True),pystray.MenuItem("נעילת הכול כעת",lambda i,x:self.root.after(0,self.lock_all)),pystray.Menu.SEPARATOR,pystray.MenuItem("יציאה",lambda i,x:self.root.after(0,self.exit_app)))
         self.tray=pystray.Icon("WindowGuard",tray_image(),APP_NAME,menu); threading.Thread(target=self.tray.run,daemon=True).start()
 
     def show_main(self): self.root.deiconify(); self.root.lift()
@@ -1111,7 +1111,7 @@ def set_taskbar_app_id():
 
 def main():
     if pystray is None or Image is None:
-        r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"Install required packages:\n\npython -m pip install pystray pillow"); r.destroy(); return
+        r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
     set_taskbar_app_id()
     r=tk.Tk()
     apply_window_icon(r)
