@@ -1455,7 +1455,8 @@ def main():
             r.destroy()
             return
 
-    r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
+    if pystray is None:
+        r=tk.Tk(); r.withdraw(); messagebox.showerror(APP_NAME,"יש להתקין את החבילות הנדרשות:\n\npython -m pip install pystray pillow"); r.destroy(); return
     set_taskbar_app_id()
     r=tk.Tk()
     apply_window_icon(r)
