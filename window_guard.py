@@ -622,7 +622,7 @@ class WindowGuard:
         ttk.Button(acts,text="הגדרת קוד סודי / שינוי קוד",command=self.set_pin).pack(side="right")
         ttk.Button(acts,text="נעילת התוכנה שנבחרה",command=self.lock_selected).pack(side="right")
         ttk.Button(acts,text="נעילת הכול כעת",command=self.lock_all).pack(side="right",padx=(0,8))
-        ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="w",pady=(2,8))
+        ttk.Checkbutton(main,text="הפעלת מגן חלונות עם Windows",variable=self.startup_var,command=self.toggle_startup).grid(row=5,column=0,sticky="e",pady=(2,8))
         ttk.Separator(main).grid(row=6,column=0,sticky="ew",pady=(4,10)); ttk.Label(main,textvariable=self.status,wraplength=840,anchor="e",justify="right").grid(row=7,column=0,sticky="e")
         ttk.Label(main,text="לאחר סגירה מלאה של תוכנה שנפתחה, היא ננעלת אוטומטית לקראת ההפעלה הבאה.",wraplength=840,justify="right").grid(row=8,column=0,sticky="e",pady=(8,0))
 
@@ -658,8 +658,8 @@ class WindowGuard:
     def add_running(self):
         win=new_window(self.root); win.title("בחירת תוכנה פעילה"); win.geometry("1000x570"); win.transient(self.root)
         f=ttk.Frame(win,padding=12); f.pack(fill="both",expand=True); f.rowconfigure(2,weight=1); f.columnconfigure(0,weight=1)
-        ttk.Label(f,text="בחירת תוכנה פעילה",font=("Segoe UI",16,"bold")).grid(row=0,column=0,sticky="w")
-        ttk.Label(f,text="בחר את קובץ ההפעלה של התוכנה הפתוחה. מגן חלונות יזכור אותה גם לאחר סגירתה.").grid(row=1,column=0,sticky="w",pady=(4,10))
+        ttk.Label(f,text="בחירת תוכנה פעילה",font=("Segoe UI",16,"bold")).grid(row=0,column=0,sticky="e")
+        ttk.Label(f,text="בחר את קובץ ההפעלה של התוכנה הפתוחה. מגן חלונות יזכור אותה גם לאחר סגירתה.",justify="right").grid(row=1,column=0,sticky="e",pady=(4,10))
         tree=ttk.Treeview(f,columns=("title","exe","pid","path"),show="headings"); tree.grid(row=2,column=0,sticky="nsew")
         for c,t,w in (("title","כותרת החלון",320),("exe","קובץ הפעלה",140),("pid","מזהה תהליך",80),("path","נתיב לקובץ",420)):
             tree.heading(c,text=t); tree.column(c,width=w)
@@ -679,7 +679,7 @@ class WindowGuard:
                 if norm(path)==own_path(): return messagebox.showerror(APP_NAME,"מגן חלונות אינו יכול להגן על עצמו.",parent=win)
             except: pass
             self.add_app(a["name"],path); win.destroy()
-        ttk.Button(bottom,text="רענון",command=refill).pack(side="left",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="left")
+        ttk.Button(bottom,text="רענון",command=refill).pack(side="right",padx=(8,0)); ttk.Button(bottom,text="הוספת התוכנה שנבחרה",command=choose).pack(side="right")
         tree.bind("<Double-1>",lambda e:choose()); refill()
 
     def browse(self):
@@ -1077,7 +1077,7 @@ class WindowGuard:
 
         ttk.Button(buttons, text="העתקת הדוח", command=copy_report).pack(side="right", padx=4)
         ttk.Button(buttons, text="שמירה לקובץ TXT...", command=lambda: self.export_diagnostics(report)).pack(side="right", padx=4)
-        ttk.Button(buttons, text="סגירה", command=win.destroy).pack(side="left", padx=4)
+        ttk.Button(buttons, text="סגירה", command=win.destroy).pack(side="right", padx=4)
 
     def start_tray(self):
         if pystray is None: return
