@@ -29,6 +29,15 @@ QLabel#Heading { font-size:23pt; font-weight:700; }
 QLabel#Muted { color:#718096; }
 """
 
+def running_protected_app_ids(config: dict, processes: list[tuple[int, str]]) -> set[str]:
+    running_paths = {path for _, path in processes}
+    return {
+        item["id"] for item in config.get("apps", [])
+        if item.get("id") and item.get("path")
+        and os.path.normcase(os.path.abspath(item["path"])) in running_paths
+    }
+
+
 class PinDialog(QDialog):
     def __init__(self, title: str, parent=None):
         super().__init__(parent); self.setWindowTitle(title); self.setMinimumWidth(340)
@@ -152,8 +161,13 @@ def prompt(app_id: str) -> int:
         return 1
     dialog=PinDialog(f"פתיחת {app['name']}")
     dialog.setWindowFlags(Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint)
+    timer=QTimer(dialog)
+    timer.timeout.connect(lambda: dialog.done(2) if app_id in load_runtime().get("unlocked",[]) else None)
+    timer.start(250)
     for attempt in range(3):
-        if dialog.exec()!=QDialog.Accepted:return 1
+        result=dialog.exec()
+        if result==2: timer.stop(); return 0
+        if result!=QDialog.Accepted: timer.stop(); return 1
         if verify_pin(dialog.value(),config["pin"]):
             state=load_runtime(); state.setdefault("unlocked",[])
             if app_id not in state["unlocked"]:state["unlocked"].append(app_id)
@@ -193,6 +207,11 @@ def main():
             if verify_pin(login.value(),config["pin"]): authenticated=True; break
             QMessageBox.warning(login,"קוד שגוי",f"קוד שגוי. נותרו {2-attempt} ניסיונות.")
         if not authenticated:return 1
+    # A successful manager login trusts protected apps that were already
+    # running; only fresh app sessions require their own PIN prompt.
+    running_ids=running_protected_app_ids(config, running_processes())
+    if running_ids:
+        state=load_runtime(); state["unlocked"]=sorted(set(state.get("unlocked",[])) | running_ids); save_runtime(state)
     window=MainWindow(); window.show()
     return app.exec()
 
