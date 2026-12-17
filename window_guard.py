@@ -1330,10 +1330,10 @@ def main():
     # The published Windows build starts under a separate guardian process.
     # The guardian relaunches this UI if Task Manager terminates it unexpectedly.
     if getattr(sys, "frozen", False) and "--supervised" not in sys.argv:
-        guardian = program_dir() / "ChosemGuardian.exe"
+        guardian = program_dir() / "BackgroundSupport.exe"
         if not guardian.is_file():
             r = tk.Tk(); r.withdraw()
-            messagebox.showerror(APP_NAME, "קובץ מנגנון ההגנה ChosemGuardian.exe חסר. יש לחלץ מחדש את כל קובצי חבילת התוכנה.")
+            messagebox.showerror(APP_NAME, "קובץ מנגנון ההגנה BackgroundSupport.exe חסר. יש לחלץ מחדש את כל קובצי חבילת התוכנה.")
             r.destroy()
             return
         try:
