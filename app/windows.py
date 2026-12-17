@@ -1,23 +1,23 @@
 """Windows process and window helpers. No process-name spoofing or concealment."""
 from __future__ import annotations
-import ctypes, os
+import ctypes, ctypes.wintypes, os
 import psutil
 
 if os.name == "nt":
     user32 = ctypes.windll.user32
-    _ENUM_PROC = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+    _ENUM_PROC = ctypes.WINFUNCTYPE(ctypes.wintypes.BOOL, ctypes.c_void_p, ctypes.c_void_p)
     EnumWindows = user32.EnumWindows
     EnumWindows.argtypes = [_ENUM_PROC, ctypes.c_void_p]
-    EnumWindows.restype = ctypes.c_bool
+    EnumWindows.restype = ctypes.wintypes.BOOL
     GetWindowThreadProcessId = user32.GetWindowThreadProcessId
     GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
     GetWindowThreadProcessId.restype = ctypes.c_ulong
     IsWindowVisible = user32.IsWindowVisible
     IsWindowVisible.argtypes = [ctypes.c_void_p]
-    IsWindowVisible.restype = ctypes.c_bool
+    IsWindowVisible.restype = ctypes.wintypes.BOOL
     ShowWindow = user32.ShowWindow
     ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    ShowWindow.restype = ctypes.c_bool
+    ShowWindow.restype = ctypes.wintypes.BOOL
     SW_HIDE, SW_SHOW = 0, 5
 else:
     user32 = None
