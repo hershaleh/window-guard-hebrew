@@ -2,11 +2,13 @@
 from __future__ import annotations
 import os, sys, uuid, subprocess, shutil, time, ctypes, ctypes.wintypes
 from pathlib import Path
-from PySide6.QtCore import Qt, QTimer, QRegularExpression
+from PySide6.QtCore import Qt, QTimer, QRegularExpression, QLockFile
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QHBoxLayout, QVBoxLayout, QLabel, QPushButton, QListWidget, QListWidgetItem, QStackedWidget, QLineEdit, QDialog, QDialogButtonBox, QFileDialog, QMessageBox, QFrame, QInputDialog, QRegularExpressionValidator, QCheckBox)
 from .store import load_config, save_config, load_runtime, save_runtime, APP_DIR
 from .security import hash_pin, verify_pin
 from .windows import running_processes
+
+MANAGER_LOCK = None
 
 STYLE = """
 QWidget { background:#f4f6fa; color:#182230; font-family:'Segoe UI'; font-size:10pt; }
@@ -115,6 +117,9 @@ class MainWindow(QMainWindow):
         answer=QMessageBox.question(self,"הסרה מלאה","פעולה זו תסיר את רשימת התוכנות ואת נתוני קוד ה־PIN. להמשיך?")
         if answer!=QMessageBox.Yes:return
         try:
+            global MANAGER_LOCK
+            if MANAGER_LOCK is not None:
+                MANAGER_LOCK.unlock(); MANAGER_LOCK = None
             if os.name == "nt":
                 try:
                     from .startup import set_startup_enabled
@@ -146,7 +151,7 @@ def prompt(app_id: str) -> int:
         QMessageBox=None
         return 1
     dialog=PinDialog(f"פתיחת {app['name']}")
-    dialog.setWindowFlag(Qt.WindowStaysOnTopHint,True)
+    dialog.setWindowFlags(Qt.Dialog | Qt.Tool | Qt.WindowStaysOnTopHint)
     for attempt in range(3):
         if dialog.exec()!=QDialog.Accepted:return 1
         if verify_pin(dialog.value(),config["pin"]):
@@ -164,6 +169,12 @@ def main():
     if "--prompt" in sys.argv:
         try:return prompt(sys.argv[sys.argv.index("--prompt")+1])
         except (IndexError,RuntimeError):return 1
+    global MANAGER_LOCK
+    APP_DIR.mkdir(parents=True, exist_ok=True)
+    MANAGER_LOCK = QLockFile(str(APP_DIR / "manager.lock"))
+    if not MANAGER_LOCK.tryLock(0):
+        QMessageBox.information(None,"חוסם התוכנות","חלון הניהול כבר פתוח.")
+        return 0
     config=load_config()
     if not config.get("pin"):
         first=PinDialog("יצירת קוד מנהל")
