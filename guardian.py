@@ -24,6 +24,7 @@ from runtime_state import read_status, read_unlocked, write_status, write_unlock
 
 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 EVENT_NAME = "Local\\ChosemHaTochnayotGuardianStop"
+DORMANT_EVENT_NAME = "Local\\ChosemHaTochnayotGuardianDormant"
 MUTEX_NAME = "Local\\ChosemHaTochnayotGuardianMutex"
 WAIT_OBJECT_0 = 0
 INFINITE = 0xFFFFFFFF
@@ -35,6 +36,8 @@ kernel32.CreateEventW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.BOOL,
 kernel32.CreateEventW.restype = wintypes.HANDLE
 kernel32.ResetEvent.argtypes = [wintypes.HANDLE]
 kernel32.ResetEvent.restype = wintypes.BOOL
+kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+kernel32.SetEvent.restype = wintypes.BOOL
 kernel32.WaitForMultipleObjects.argtypes = [wintypes.DWORD, ctypes.POINTER(wintypes.HANDLE), wintypes.BOOL, wintypes.DWORD]
 kernel32.WaitForMultipleObjects.restype = wintypes.DWORD
 kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
@@ -141,82 +144,126 @@ def enforcement_worker(stop: threading.Event) -> None:
     write_status({})
 
 
+def _wait_for_child_or_stop(child, stop_event) -> bool:
+    """Return True when full shutdown was requested."""
+    handles = (wintypes.HANDLE * 2)(stop_event, wintypes.HANDLE(int(child._handle)))
+    result = kernel32.WaitForMultipleObjects(2, handles, False, INFINITE)
+    if result == WAIT_OBJECT_0:
+        try: child.wait(timeout=3)
+        except subprocess.TimeoutExpired: child.terminate()
+        return True
+    child.wait()
+    return kernel32.WaitForSingleObject(stop_event, 0) == WAIT_OBJECT_0
+
+
+def _new_locked_windows() -> bool:
+    """Detect new hidden windows belonging to locked protected applications."""
+    config = core.load_config()
+    unlocked = read_unlocked()
+    current = read_status()
+    previous = getattr(_new_locked_windows, "previous", {})
+    triggered = False
+    valid = set()
+    for app in config.get("protected_apps", []):
+        aid = str(app.get("id", ""))
+        if not aid: continue
+        valid.add(aid)
+        handles = set(current.get(aid, set()))
+        old = set(previous.get(aid, set()))
+        if aid not in unlocked and handles - old:
+            triggered = True
+        previous[aid] = handles
+    for aid in set(previous) - valid:
+        previous.pop(aid, None)
+    _new_locked_windows.previous = previous
+    return triggered
+
+
 def main() -> int:
     if len(sys.argv) != 3 or sys.argv[1] != "--watch":
         return 2
     app_path = str(Path(sys.argv[2]).resolve())
 
     mutex = kernel32.CreateMutexW(None, True, MUTEX_NAME)
-    if not mutex:
-        return 3
+    if not mutex: return 3
     if ctypes.get_last_error() == ERROR_ALREADY_EXISTS:
         kernel32.CloseHandle(mutex)
         return 0
 
     stop_event = kernel32.CreateEventW(None, True, False, EVENT_NAME)
-    if not stop_event:
+    dormant_event = kernel32.CreateEventW(None, True, False, DORMANT_EVENT_NAME)
+    if not stop_event or not dormant_event:
+        if stop_event: kernel32.CloseHandle(stop_event)
+        if dormant_event: kernel32.CloseHandle(dormant_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
         return 4
-    if not kernel32.ResetEvent(stop_event):
-        kernel32.CloseHandle(stop_event)
-        kernel32.ReleaseMutex(mutex)
-        kernel32.CloseHandle(mutex)
-        return 6
+    kernel32.ResetEvent(stop_event)
+    kernel32.ResetEvent(dormant_event)
 
     enforcement_stop = threading.Event()
-    worker = threading.Thread(
-        target=enforcement_worker,
-        args=(enforcement_stop,),
-        name="BackgroundSupport-Enforcement",
-        daemon=True,
-    )
+    worker = threading.Thread(target=enforcement_worker, args=(enforcement_stop,),
+                              name="BackgroundSupport-Enforcement", daemon=True)
     worker.start()
 
     try:
-        while True:
+        # Start the visible manager. An intentional exit leaves Guardian active.
+        while kernel32.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
             try:
-                child = subprocess.Popen(
-                    [app_path, "--supervised"],
-                    cwd=str(Path(app_path).parent),
-                )
+                child = subprocess.Popen([app_path, "--supervised"], cwd=str(Path(app_path).parent))
             except OSError:
-                handles = (wintypes.HANDLE * 1)(stop_event)
-                if kernel32.WaitForMultipleObjects(1, handles, False, 5000) == WAIT_OBJECT_0:
-                    return 0
+                if kernel32.WaitForSingleObject(stop_event, 5000) == WAIT_OBJECT_0: return 0
                 continue
 
-            handles = (wintypes.HANDLE * 2)(
-                stop_event,
-                wintypes.HANDLE(int(child._handle)),
-            )
-            result = kernel32.WaitForMultipleObjects(2, handles, False, INFINITE)
-
+            handles = (wintypes.HANDLE * 3)(stop_event, wintypes.HANDLE(int(child._handle)), dormant_event)
+            result = kernel32.WaitForMultipleObjects(3, handles, False, INFINITE)
             if result == WAIT_OBJECT_0:
-                try:
-                    child.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    child.terminate()
+                try: child.wait(timeout=3)
+                except subprocess.TimeoutExpired: child.terminate()
                 return 0
+            if result == WAIT_OBJECT_0 + 2:
+                try: child.wait(timeout=3)
+                except subprocess.TimeoutExpired: child.terminate()
+            else:
+                child.wait()
 
-            if result == WAIT_OBJECT_0 + 1:
+            # The dormant signal may race with the child process exit.
+            if kernel32.WaitForSingleObject(dormant_event, 0) == WAIT_OBJECT_0:
+                kernel32.ResetEvent(dormant_event)
+                break
+            if kernel32.WaitForSingleObject(stop_event, 0) == WAIT_OBJECT_0: return 0
+            # Unexpected UI crash: restart the manager.
+            time.sleep(0.8)
+        else:
+            return 0
+
+        # No manager window or tray icon. Show only a temporary PIN dialog
+        # when a new protected window is detected.
+        _new_locked_windows.previous = read_status()
+        while kernel32.WaitForSingleObject(stop_event, 0) != WAIT_OBJECT_0:
+            if _new_locked_windows():
                 try:
-                    child.wait(timeout=1)
-                except subprocess.TimeoutExpired:
-                    pass
-                if kernel32.WaitForSingleObject(stop_event, 0) == WAIT_OBJECT_0:
-                    return 0
-                time.sleep(0.8)
-                continue
-
-            return 5
+                    prompt = subprocess.Popen([app_path, "--supervised", "--protected-prompt"],
+                                              cwd=str(Path(app_path).parent))
+                except OSError:
+                    time.sleep(1)
+                    continue
+                if _wait_for_child_or_stop(prompt, stop_event): return 0
+                _new_locked_windows.previous = read_status()
+            elif kernel32.WaitForSingleObject(stop_event, 250) == WAIT_OBJECT_0:
+                return 0
+        return 0
     finally:
         enforcement_stop.set()
         worker.join(timeout=3)
+        for handles in read_status().values():
+            for hwnd in handles:
+                if core.user32.IsWindow(hwnd): core.show(hwnd)
+        write_status({})
+        kernel32.CloseHandle(dormant_event)
         kernel32.CloseHandle(stop_event)
         kernel32.ReleaseMutex(mutex)
         kernel32.CloseHandle(mutex)
-
 
 if __name__ == "__main__":
     raise SystemExit(main())
