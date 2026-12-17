@@ -494,6 +494,7 @@ class WindowGuard:
         self.root = root
         self.cfg = load_config()
         self.unlocked: set[str] = set()
+        self.dismissed: set[str] = set()
         self.last_pids: dict[str, set[int]] = {}
         self.hidden: dict[str, set[int]] = {}
         self.queue: list[str] = []
@@ -946,19 +947,22 @@ class WindowGuard:
         if self.current is not None: return
         while self.queue:
             aid=self.queue.pop(0); a=self.by_id(aid)
-            if not a or aid in self.unlocked: continue
+            if not a or aid in self.unlocked or aid in self.dismissed: continue
             if not target_pids(a) and not self.hidden.get(aid): continue
             self.current=aid; self.failed=0; self.cooldown_until=0; self.lock_text.set(f"התוכנה {a['name']} מוגנת. יש להזין קוד סודי כדי לפתוח אותה."); self.make_lock_window(a); return
 
     def make_lock_window(self,a):
         if self.lock_win and self.lock_win.winfo_exists(): self.lock_win.lift(); return
-        w=new_window(self.root); self.lock_win=w; w.title(f"{APP_NAME} - {a['name']}"); w.geometry("480x290"); w.resizable(False,False); w.attributes("-topmost",True); w.protocol("WM_DELETE_WINDOW",self.refuse_close)
+        w=new_window(self.root); self.lock_win=w; w.title(f"{APP_NAME} - {a['name']}"); w.geometry("480x290"); w.resizable(False,False); w.attributes("-topmost",True); w.protocol("WM_DELETE_WINDOW",self.dismiss_lock_prompt)
         f=ttk.Frame(w,padding=24); f.pack(fill="both",expand=True); ttk.Label(f,text=APP_NAME,font=("Segoe UI",18,"bold")).pack(); ttk.Label(f,text=f"התוכנה {a['name']} נעולה.",font=("Segoe UI",11)).pack(pady=(8,12)); ttk.Label(f,textvariable=self.lock_text,wraplength=420,justify="center").pack()
         self.pin_entry=ttk.Entry(f,show="*",justify="center",font=("Segoe UI",14)); self.pin_entry.pack(fill="x",pady=12); self.pin_entry.bind("<Return>",lambda e:self.try_unlock()); self.unlock_btn=ttk.Button(f,text="פתיחה",command=self.try_unlock); self.unlock_btn.pack(); self.pin_entry.focus_force()
 
-    def refuse_close(self):
-        if self.lock_win: self.lock_win.bell(); self.lock_win.lift()
-        self.lock_text.set("יש להזין קוד סודי כדי לפתוח את התוכנה.")
+    def dismiss_lock_prompt(self):
+        """Dismiss the prompt without unlocking or showing the protected application."""
+        if self.current is not None:
+            self.dismissed.add(self.current)
+            self.status.set("חלון החסימה נסגר. התוכנה נשארת מוסתרת ונעולה.")
+            self.finish_prompt()
 
     def try_unlock(self):
         if self.current is None or self.pin_entry is None: return
@@ -1003,6 +1007,8 @@ class WindowGuard:
             if aid in self.unlocked and before and not now:
                 self.unlocked.discard(aid); self.hidden[aid]=set(); self.status.set(f"התוכנה {a['name']} נסגרה וננעלה מחדש אוטומטית."); changed=True
             self.last_pids[aid]=set(now)
+            if not now:
+                self.dismissed.discard(aid)
             if not now and aid in self.hidden:
                 self.hidden[aid] = {h for h in self.hidden[aid] if user32.IsWindow(h)}
                 if self.current == aid and not self.hidden[aid]:
